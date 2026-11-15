@@ -53,7 +53,7 @@ ecran_max_min = 30             # écran distractif, ou en baisse vs même jour S
 focus_defaut_min = 90          # focus quotidien si la semaine n'a pas de mode
 
 [seuils.semaine]               # score hebdomadaire : 10 critères
-seance_duree_min = 30          # durée minimale pour compter comme séance
+seance_duree_min = 25          # durée minimale pour compter comme séance
 entrainement_min = 420
 seances = 6
 pas = 70000

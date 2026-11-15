@@ -74,9 +74,9 @@ def test_ok_entrainement_seuil_420_min(conn, minutes, attendu):
 
 
 @pytest.mark.parametrize(("seances", "attendu"), [(5, 0), (6, 1)])
-def test_ok_seances_six_jours_de_30_min(conn, seances, attendu):
+def test_ok_seances_six_jours_de_25_min(conn, seances, attendu):
     _semaine(conn)
-    _jours(conn, [30] * seances + [29] * (7 - seances), moving_time_min=0)
+    _jours(conn, [25] * seances + [24] * (7 - seances), moving_time_min=0)
     assert _score(conn)["ok_seances"] == attendu
 
 
@@ -345,11 +345,11 @@ def test_rangs_journee(conn, score, rang):
 def test_minutes_pwa_comptent_dans_le_score(conn):
     """workout_min (séance mobile) s'ajoute à moving_time_min pour le seuil de séance et le total."""
     _semaine(conn)
-    _jour(conn, MONDAY, moving_time_min=20, workout_min=10)  # 30 min : atteint le seuil de séance
-    _jour(conn, "2026-03-03", workout_min=30)  # séance PWA seule : compte aussi
-    _jour(conn, "2026-03-04", moving_time_min=29)  # 29 min : pas une séance
+    _jour(conn, MONDAY, moving_time_min=15, workout_min=10)  # 25 min : atteint le seuil de séance
+    _jour(conn, "2026-03-03", workout_min=25)  # séance PWA seule : compte aussi
+    _jour(conn, "2026-03-04", moving_time_min=24)  # 24 min : pas une séance
     row = _score(conn)
-    assert row["entrainement_min"] == 89
+    assert row["entrainement_min"] == 74
     assert row["seances"] == 2
 
 

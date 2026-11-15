@@ -69,7 +69,7 @@ DEFAULTS: dict[str, Any] = {
             "focus_defaut_min": 90,
         },
         "semaine": {
-            "seance_duree_min": 30,
+            "seance_duree_min": 25,
             "entrainement_min": 420,
             "seances": 6,
             "pas": 70000,
