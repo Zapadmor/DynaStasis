@@ -190,3 +190,34 @@ def test_bot_logos_ok(monkeypatch):
     monkeypatch.setattr(logos_bot, "run", lambda **kw: {"summary": {"adb_error": None}})
     monkeypatch.setattr("sys.argv", ["logos"])
     assert logos_bot.main() == 0
+
+
+_MOTO = "product:paros_ge model:moto_g75_5G device:sorap"
+
+
+def test_pick_device_meme_telephone_liste_deux_fois():
+    sortie = (
+        "List of devices attached\n"
+        f"192.168.1.101:39491    device {_MOTO} transport_id:2\n"
+        f"adb-ZY22LFVXD2-FS5zd5._adb-tls-connect._tcp device {_MOTO} transport_id:1\n"
+    )
+    assert stc.pick_device(sortie) == "192.168.1.101:39491"
+
+
+def test_pick_device_deux_telephones_differents_ambigu():
+    sortie = (
+        "List of devices attached\n"
+        f"192.168.1.101:39491    device {_MOTO} transport_id:2\n"
+        "R5CX:41000 device product:a55 model:SM_A556B device:a55x transport_id:3\n"
+    )
+    assert stc.pick_device(sortie) is None
+    assert stc.pick_device(sortie, host="192.168.1.101") == "192.168.1.101:39491"
+
+
+def test_pick_device_ignore_offline():
+    sortie = (
+        "List of devices attached\n"
+        "192.168.1.101:53601    offline transport_id:3\n"
+        f"192.168.1.101:39491    device {_MOTO} transport_id:2\n"
+    )
+    assert stc.pick_device(sortie) == "192.168.1.101:39491"

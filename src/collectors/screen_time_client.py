@@ -114,6 +114,33 @@ def parse_mdns_services(output: str) -> list[str]:
     return addrs
 
 
+def pick_device(devices_output: str, host: str = "") -> str | None:
+    """Choisit le serial à utiliser dans la sortie de `adb devices -l`.
+
+    Priorité au serial qui contient `host`. Sinon, un seul téléphone suffit, même s'il est
+    listé deux fois (une fois par `ip:port` après `adb connect`, une fois par son nom mDNS
+    `adb-<serial>-…._adb-tls-connect._tcp`) : on reconnaît le doublon à ses champs
+    product/model/device identiques. Les états « offline » et « unauthorized » sont ignorés.
+    """
+    appareils: list[tuple[str, tuple[str, ...]]] = []
+    for line in devices_output.splitlines():
+        parts = line.split()
+        # format : <serial> <state> [product:... model:... device:... transport_id:...]
+        if len(parts) < 2 or parts[1] != "device":
+            continue
+        serial = parts[0]
+        if host and host in serial:
+            return serial
+        identite = tuple(p for p in parts[2:] if p.startswith(("product:", "model:", "device:")))
+        appareils.append((serial, identite))
+    if not appareils:
+        return None
+    identites = {ident for _, ident in appareils}
+    if len(appareils) == 1 or (len(identites) == 1 and next(iter(identites))):
+        return appareils[0][0]
+    return None
+
+
 def open_ports(
     host: str,
     ports: range = _SCAN_PORTS,
@@ -187,18 +214,7 @@ class AdbClient:
         Utile quand Android 11+ wireless debug utilise un serial TLS au lieu d'IP:port.
         """
         result = self._adb(["devices", "-l"], timeout=8)
-        serials = []
-        for line in result.stdout.splitlines():
-            parts = line.split()
-            # format : <serial> <state> [product:... model:... ...]
-            # "offline" et "unauthorized" sont ignorés
-            if len(parts) < 2 or parts[1] != "device":
-                continue
-            serial = parts[0]
-            if self.host and self.host in serial:
-                return serial
-            serials.append(serial)
-        return serials[0] if len(serials) == 1 else None
+        return pick_device(result.stdout, self.host)
 
     def _ensure_new_daemon(self) -> None:
         """
@@ -253,6 +269,7 @@ class AdbClient:
         sans fil sur l'hôte configuré et s'y connecte. Le port du jumelage, ouvert seulement
         pendant le jumelage, est essayé comme les autres et ignoré s'il ne donne pas d'appareil."""
         for host in self.hosts:
+            print(f"[ADB] balayage des ports 30000-50000 de {host}…", flush=True)
             for port in open_ports(host):
                 addr = f"{host}:{port}"
                 try:
@@ -277,6 +294,7 @@ class AdbClient:
             return
 
         # 2. Découverte mDNS : indépendante de l'IP, donc valable d'un réseau à l'autre
+        print("[ADB] aucun appareil connecté, recherche mDNS…", flush=True)
         found = self._connect_via_mdns()
         if found:
             self.target = found
