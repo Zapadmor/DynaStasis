@@ -37,6 +37,12 @@ def _training_counter(argv: list[str]) -> int:
     return main(argv)
 
 
+def _charge(argv: list[str]) -> int:
+    from src.services.charge_locale import main  # noqa: PLC0415
+
+    return main(argv)
+
+
 def _intervals_ok() -> bool:
     from src.config import get_secret  # noqa: PLC0415
 
@@ -87,6 +93,11 @@ PILIER = Pilier(
             "training-counter",
             "Compteur d'entraînements (état, ou `set COUNT --first-session ID`)",
             _training_counter,
+        ),
+        Command(
+            "charge",
+            "Stress physiologique calculé localement, en parallèle d'Intervals (--help)",
+            _charge,
         ),
     ),
     sources=_sources,

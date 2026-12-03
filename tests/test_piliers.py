@@ -73,6 +73,7 @@ def test_commandes_cli_declarees_par_les_piliers():
         "finance",
         "strava-auth",
         "training-counter",
+        "charge",
     }
 
 

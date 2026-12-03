@@ -251,6 +251,146 @@ def _render_charge_chart(df_daily) -> None:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# CALCUL LOCAL (EXPÉRIMENTAL) : en parallèle d'Intervals, rien ne bascule
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+def _charge_locale():
+    """(courbes, RMSE CTL, répartition des confiances force), ou None si rien n'est calculé."""
+    from src.core.charge import stockage
+    from src.database.connection import db_session
+    from src.services import charge_locale
+
+    try:
+        with db_session() as conn:
+            df = charge_locale.courbes(conn)
+            confiances = stockage.repartition_confiance_force(conn)
+    except Exception:
+        return None
+    if df.empty:
+        return None
+    return df, charge_locale.ecart_ctl(df), confiances
+
+
+def _render_charge_locale() -> None:
+    import plotly.graph_objects as go
+    from plotly.subplots import make_subplots
+
+    with st.expander("Calcul local (expérimental)", expanded=False):
+        data = _charge_locale()
+        if data is None:
+            st.caption("Rien de calculé — lancez `python main.py charge`.")
+            return
+        df_all, rmse, confiances = data
+        jours = _RANGE_DAYS.get(st.session_state.get("vigueur_range_radio", "3M"), 91)
+        cutoff = pd_timestamp(today_local() - datetime.timedelta(days=jours))
+        df = df_all[df_all.index >= cutoff]
+        if df.empty:
+            df = df_all
+        dernier = df_all.iloc[-1]
+
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Readiness du jour", f"{dernier['readiness']:.0f} / 100")
+        c2.metric("Écart CTL local / Intervals (RMSE)", f"{rmse:.2f}" if rmse is not None else "—")
+        total = sum(confiances.values()) or 1
+        c3.metric(
+            "Séances de force à confiance faible",
+            f"{100 * confiances.get('faible', 0) / total:.0f} %",
+        )
+        st.caption(
+            "Hypothèses non validées (aucune vérité terrain : ni CMJ, ni capteur de vitesse). "
+            "Intervals.icu reste la référence. Détails : docs/charge-endurance.md, docs/charge-force.md."
+        )
+
+        fig = make_subplots(
+            rows=3, cols=1, shared_xaxes=True, row_heights=[0.45, 0.3, 0.25], vertical_spacing=0.04
+        )
+        x = df.index
+        for col, nom, couleur, tirets in (
+            ("ctl", "CTL Intervals", VIGUEUR_COLORS["ctl_moy"], None),
+            ("ctl_local", "CTL local", VIGUEUR_COLORS["ctl_moy"], "dot"),
+            ("atl", "ATL Intervals", VIGUEUR_COLORS["atl_moy"], None),
+            ("atl_local", "ATL local", VIGUEUR_COLORS["atl_moy"], "dot"),
+        ):
+            fig.add_trace(
+                go.Scatter(
+                    x=x,
+                    y=df[col],
+                    mode="lines",
+                    name=nom,
+                    line=dict(color=couleur, width=1.8, dash=tirets),
+                ),
+                row=1,
+                col=1,
+            )
+        fig.add_trace(
+            go.Bar(
+                x=x,
+                y=df["force"],
+                name="Coût force (UA)",
+                marker_color=VIGUEUR_COLORS["tss_bar"],
+                marker_line_width=0,
+            ),
+            row=2,
+            col=1,
+        )
+        for col, nom, couleur in (
+            ("ctl_f", "CTL force", PALETTE["sky_blue"]),
+            ("atl_f", "ATL force", PALETTE["tiger"]),
+        ):
+            fig.add_trace(
+                go.Scatter(
+                    x=x, y=df[col], mode="lines", name=nom, line=dict(color=couleur, width=1.5)
+                ),
+                row=2,
+                col=1,
+            )
+        fig.add_trace(
+            go.Scatter(
+                x=x,
+                y=df["readiness"],
+                mode="lines",
+                name="Readiness",
+                line=dict(color=VIGUEUR_COLORS["tsb_moy"], width=1.6),
+            ),
+            row=3,
+            col=1,
+        )
+        fig.add_hline(y=50, line_dash="dot", line_color=GRAY, line_width=1, row=3, col=1)
+        axes = dict(
+            showgrid=False, zeroline=False, tickfont=dict(size=8, color=PALETTE["sky_blue"])
+        )
+        fig.update_layout(
+            paper_bgcolor=TRANSPARENT,
+            plot_bgcolor=TRANSPARENT,
+            font_family="Satoshi",
+            font_color=PALETTE["sky_blue"],
+            font_size=9,
+            height=420,
+            margin=dict(l=36, r=10, t=28, b=10),
+            bargap=0.1,
+            legend=dict(
+                orientation="h",
+                yanchor="bottom",
+                y=1.02,
+                x=0,
+                font=dict(size=9),
+                bgcolor=TRANSPARENT,
+            ),
+        )
+        fig.update_yaxes(**axes)
+        fig.update_yaxes(row=3, col=1, range=[0, 100])
+        fig.update_xaxes(**axes)
+        st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+
+
+def pd_timestamp(d: datetime.date):
+    import pandas as pd
+
+    return pd.Timestamp(d)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # MACRO-CYCLE ET JALONS (tâches de l'objectif Forge relié)
 # ─────────────────────────────────────────────────────────────────────────────
 

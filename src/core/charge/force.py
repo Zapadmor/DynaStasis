@@ -36,7 +36,7 @@ VL_K = 5.0  # raideur de l'exponentielle : VL 40 % -> x2,7 ; VL 50 % -> x4,5
 VL_BASE_GAIN = 0.25  # surcoût linéaire de 0 à 20 % de VL (+25 % à 20 %)
 # RIR -> VL : 0 / 2 / 4 = milieux des fourchettes du doc (40, 22,5, 12,5 %) ; 6 et 10 extrapolés.
 RIR_VL_POINTS = ((0.0, 0.40), (2.0, 0.225), (4.0, 0.125), (6.0, 0.05), (10.0, 0.0))
-RIR_DEFAULT = 3.0  # RIR supposé sans aucune information d'effort
+RIR_DEFAULT = 2.0  # RIR supposé sans aucune information d'effort (décision : 2, prudent ; ancien 3)
 REPS_CAP = 30  # au-delà, les répétitions ne sont pas comptées (série aberrante signalée)
 UA_PAR_TONNE = 10.0  # échelle : tonnes pondérées -> unités arbitraires (UA)
 # EMOM : demi-vie de resynthèse de la PCr 30 s (doc : 21-57 s ; ~72 % resynthétisés en 55 s).
@@ -52,6 +52,7 @@ SRPE_UA = 0.14
 SRPE_RPE_DEFAULT = 6.0
 
 CONFIDENCE_NONE = "nul"
+VERSION_ALGO_FORCE = "force-1"  # à incrémenter si une constante change
 
 
 @dataclass(frozen=True)

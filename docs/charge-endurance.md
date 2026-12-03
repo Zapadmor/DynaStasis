@@ -150,9 +150,24 @@ Reproductibilité : deux exécutions donnent des valeurs identiques (test sur le
   le risque de sur-ajustement est faible (peu de paramètres) mais non nul.
 - Le polynôme de Minetti n'est pas le GAP d'Intervals ; la NGP locale n'est donc pas celle d'Intervals.
 
-## 8. Intégration (sans effet par défaut)
+## 8. Intégration
 
 - `endurance.hrss`, `power_tss`, `pace_tss`, `critical_power`, `critical_speed`, `pmc`, `pmc_intervals`, `charge_locale`.
 - Migration additive `db/migrations/014_charge_locale.sql` : table `charge_locale` (charge, méthode, confiance, estimé,
   version de l'algorithme). Non appliquée à la base réelle ; `stockage.py` écrit et lit cette table.
 - Tests : `tests/test_charge_endurance.py`, données synthétiques uniquement.
+
+### Branchement en parallèle (03/12/2026)
+
+Décision de l'utilisateur : **règle du CTL d'Intervals** (Workout/WeightTraining hors CTL), FC seule (ni
+puissance ni allure). Intervals reste la référence affichée par défaut.
+
+- La synchro Intervals calcule le HRSS des activités reçues (au plus 50 par synchro) ;
+  `python main.py charge [--jours N] [--recalculer]` rattrape l'historique. Flux lus par
+  `GET /api/v1/activity/{id}/streams?types=time,heartrate,velocity_smooth` ; FC repos, max et seuil lues dans
+  l'activité (`icu_resting_hr`, `athlete_max_hr`, `lthr`), vérifié sur l'API le 03/12/2026.
+- Migration 017 : colonne `charge_locale.type`. `intervals_activities` ne couvre pas tout l'historique, la
+  règle du CTL ne peut pas s'appuyer sur elle seule (sans cette colonne, RMSE CTL 7,2 au lieu de 0,7).
+- Courbe locale amorcée au CTL/ATL d'Intervals de la veille du premier jour calculé.
+- Contrôle sur 268 jours (copie de la base) : RMSE CTL 0,70, ATL 1,33, TSB 1,04 ; zone TSB identique
+  92,5 % des jours (96,3 % au §4, sur une autre période). Le critère proposé au §5 reste atteint.
