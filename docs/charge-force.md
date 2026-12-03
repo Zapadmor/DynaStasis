@@ -41,7 +41,7 @@ coût_série = charge_systémique × reps × rep_factor × I^2 × M(VL) × 10 / 
   proxy temporel du second document, trajectoire supposée constante) ; (2) RPE : `RIR = 10 − RPE`, puis
   table RIR -> VL (RIR 0 / 2 / 4 = 40 / 22,5 / 12,5 %, milieux des fourchettes du doc ; RIR 6 -> 5 % et
   RIR 10 -> 0 % **extrapolés**) ; (3) série de type `F` : échec supposé (RIR 0) ; le sens de `F` n'est
-  documenté nulle part dans la base, **hypothèse** ; (4) RIR par défaut 3 (VL ≈ 17,5 %).
+  documenté nulle part dans la base, **hypothèse** ; (4) RIR par défaut 2 (VL ≈ 22,5 %), décision de l'utilisateur du 03/12/2026 (ancien défaut : 3).
   La table RIR -> VL du doc concerne des charges lourdes ; elle est appliquée à toutes les charges.
 - **Dernier repli, sRPE** : si aucune série ne produit de coût, `durée (min) × RPE de séance × 0,14`
   (RPE par défaut 6). Sans durée : 0, méthode `aucune`.
@@ -81,6 +81,9 @@ Deux axes séparés (décision de l'utilisateur), chacun avec CTL/ATL en moyenne
   Les deux charges n'ont pas la même échelle ; seul le **ratio** `ATL/CTL` de chaque axe est combiné.
 
 ## 4. Évaluation sur les séances réelles (copie en lecture seule, agrégats uniquement)
+
+> Chiffres mesurés avec l'ancien défaut RIR 3. Avec RIR 2 (03/12/2026, 252 séances) : médiane 55,7 UA
+> (au lieu de 48,4), P90 125 ; 238 séances en confiance faible, 2 moyenne, 12 nulle.
 
 244 séances (654 jours de période), 5 832 séries dont 5 535 de travail validées.
 
@@ -124,16 +127,28 @@ Deux axes séparés (décision de l'utilisateur), chacun avec CTL/ATL en moyenne
   dips, exercices de préhension et séries très longues n'est pas établie.
 - Le coût dépend du kg absolu : comparer un exercice de bras à un squat en kg n'a pas de sens physiologique
   (option : normaliser par e1RM, ce qui revient à compter des séries-équivalents).
-- La valeur par défaut (RIR 3) fait de la quasi-totalité des séances des estimations « faible confiance ».
+- La valeur par défaut (RIR 2) fait de la quasi-totalité des séances des estimations « faible confiance ».
   Le gain principal viendrait de la saisie du RPE (ou RIR) par série dans la PWA, qui existe dans le schéma.
 
 ## 6. Choix laissés à l'utilisateur
 
 1. **Normalisation du tonnage** : kg absolus (actuel, simple, favorise les gros mouvements) ou rapporté à
    l'e1RM de chaque exercice (comparable entre exercices, mais exige un e1RM historique fiable).
-2. **Séances sans effort saisi** : RIR 3 par défaut (actuel), valeur plus prudente (RIR 2), ou exclusion
+2. **Séances sans effort saisi** : *tranché le 03/12/2026 : RIR 2.* Options d'origine : RIR 3, RIR 2, ou exclusion
    de la charge du modèle avec confiance « nulle ».
 3. **τ de l'axe force** : 2/28 j (actuel), 3/35 j (plus lissé), ou calibrage ultérieur sur CMJ si un test
    hebdomadaire est ajouté.
 4. **Double comptage du TSS** : soustraire de la charge d'endurance les activités de musculation, ou ne
    prendre en endurance que les activités de course/vélo.
+
+## 7. Branchement (03/12/2026)
+
+- `python main.py charge` et la synchro Intervals (`bots/vigueur_bot.run_intervals`) recalculent toutes les
+  séances et écrivent `charge_force_locale` (migration 017 ; `version_algo = force-1`). Un échec n'interrompt
+  jamais la synchro.
+- Readiness non stockée : recalculée à la lecture (`src/services/charge_locale.courbes`). L'axe endurance y
+  reçoit la charge **hors** `Workout`/`WeightTraining`, pour ne pas compter la musculation deux fois
+  (proposition retenue dans le plan, réversible).
+- Affichage : Vigueur → Charge & Récupération → « Calcul local (expérimental) ».
+- Constat : la readiness atteint les bornes 0 et 100 sur la période (les échelles `FORME_SCALE` et
+  `HRV_Z_SCALE` saturent). Non corrigé : ce sont des hypothèses à revoir.

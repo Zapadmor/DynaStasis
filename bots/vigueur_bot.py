@@ -172,6 +172,25 @@ def _save_checkpoint(source: str) -> None:
         print(f"[WARN] Checkpoint {source} non sauvegardé : {exc}")
 
 
+def _calcul_local(client: IntervalsClient, activities: list[dict]) -> None:
+    """Charge locale (HRSS) des activités synchronisées et coût des séances de force.
+
+    Calcul parallèle, sans effet sur les courbes Intervals : tout échec est un simple avertissement."""
+    try:
+        from src.services import charge_locale  # noqa: PLC0415
+
+        bilan = charge_locale.calculer_endurance(
+            client, activities, limite=charge_locale.LIMITE_PAR_SYNCHRO
+        )
+        n_force = charge_locale.calculer_force()
+        print(
+            f"[CHARGE] locale : {bilan.calculees} activité(s), {bilan.sans_fc} sans FC,"
+            f" {len(bilan.erreurs)} erreur(s) ; {n_force} séance(s) de force"
+        )
+    except Exception as exc:
+        print(f"[WARN] Calcul local de la charge échoué : {exc}")
+
+
 def run_intervals(lookback_days: int = 180, incremental: bool = True) -> dict:
     """Intervals.icu (wellness + activités) → SQLite. Lève IntervalsAPIError si la source échoue."""
     client = IntervalsClient()
@@ -204,7 +223,11 @@ def run_intervals(lookback_days: int = 180, incremental: bool = True) -> dict:
             f"[DB] {len(act_rows)} jours d'activités insérés/mis à jour ({len(activities)} activités)."
         )
     except IntervalsAPIError as exc:
+        activities = []
         print(f"[WARN] Activities sync échoué : {exc}")
+
+    # ── 2 bis. Stress physiologique local, en parallèle (n'interrompt jamais la synchro) ──
+    _calcul_local(client, activities)
 
     # ── 3. Résumé complet de la dernière entrée ──────────────────
     metrics = client.get_latest_metrics()

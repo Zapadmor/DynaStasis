@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import streamlit as st
 
-from src.app.views.vigueur.charge import _load_data, _render_charge_chart, _render_macro_cycle
+from src.app.views.vigueur.charge import (
+    _load_data,
+    _render_charge_chart,
+    _render_charge_locale,
+    _render_macro_cycle,
+)
 from src.app.views.vigueur.workouts import _tab_log_workouts
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -19,6 +24,7 @@ def render() -> None:
 
     with tab_charge:
         _render_charge_chart(_load_data())
+        _render_charge_locale()
         _render_macro_cycle()
 
     with tab_workouts:

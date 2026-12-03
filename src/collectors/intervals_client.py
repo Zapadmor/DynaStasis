@@ -153,6 +153,15 @@ class IntervalsClient:
             raise IntervalsAPIError(f"Unexpected activities response: {type(result)}")
         return result
 
+    def get_activity_streams(
+        self, activity_id: str, types: tuple[str, ...] = ("time", "heartrate", "velocity_smooth")
+    ) -> list[dict]:
+        """Flux d'une activité : liste de `{type, data}` (un point par échantillon)."""
+        result = self._get(f"/activity/{activity_id}/streams", params={"types": ",".join(types)})
+        if not isinstance(result, list):
+            raise IntervalsAPIError(f"Unexpected streams response: {type(result)}")
+        return result
+
     def get_activity_detail(self, activity_id: str) -> dict:
         """Return full detail for a single activity (type, name, start_date_local, icu_training_load, …)."""
         result = self._get(f"/athlete/{self.athlete_id}/activities/{activity_id}")
