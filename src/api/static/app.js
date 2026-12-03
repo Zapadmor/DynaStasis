@@ -302,6 +302,33 @@ function cleanButton(n, onclick) {
   return n ? el("button", { className: "add", textContent: `Retirer les séries non validées (${n})`, onclick }) : null;
 }
 
+// Tempo : 4 chiffres (excentrique, bas, concentrique, haut) ; vide = 1010.
+function tempoInput(ex, s, label) {
+  const inp = el("input", { className: "tempo", type: "text", inputMode: "numeric", maxLength: 4, placeholder: "1010",
+    value: s.tempo || "", "aria-label": `Tempo ${ex.name} série ${label}` });
+  inp.addEventListener("input", () => {
+    inp.value = inp.value.replace(/\D/g, "").slice(0, 4);
+    s.tempo = inp.value.length === 4 ? inp.value : null; // incomplet = non envoyé
+    persist();
+  });
+  return el("div", { className: "tempo-row" }, el("span", { className: "small", textContent: "Tempo" }), inp);
+}
+
+// Superset : lie l'exercice au suivant (même numéro de groupe) ou le délie.
+function supersetButton(ex, i) {
+  const next = draft.exercises[i + 1];
+  if (ex.superset_group) {
+    return el("button", { className: "t on", textContent: "SS " + ex.superset_group, title: "Retirer du superset",
+      onclick: () => { ex.superset_group = null; persist(); render(); } });
+  }
+  if (!next || next.block || ex.block) return null;
+  return el("button", { className: "t", textContent: "Lier ↓", title: "Enchaîner avec l'exercice suivant (superset)",
+    onclick: () => {
+      const g = next.superset_group || Math.max(0, ...draft.exercises.map((e) => e.superset_group || 0)) + 1;
+      ex.superset_group = g; next.superset_group = g; persist(); render();
+    } });
+}
+
 function exerciseCard(ex, i) {
   const bwf = formulaOf(ex) === "bw_plus_weight", unit = unitOf(ex);
   const done = ex.sets.filter((s) => s.completed).length, todo = ex.sets.length - done;
@@ -313,7 +340,11 @@ function exerciseCard(ex, i) {
         ex.sets.forEach((s, k) => { s.side = ex.unilateral ? (k % 2 ? "G" : "D") : null; });
         persist(); render();
       } }),
+    el("button", { className: "t" + (ex.showTempo || ex.sets.some((x) => x.tempo) ? " on" : ""), textContent: "Tempo", title: "Saisir le tempo (4 chiffres, défaut 1010)",
+      onclick: () => { ex.showTempo = !ex.showTempo; persist(); render(); } }),
+    supersetButton(ex, i),
     el("button", { className: "x", textContent: "Suppr", onclick: () => { if (confirm("Retirer " + ex.name + " ?")) { draft.exercises.splice(i, 1); persist(); render(); } } })));
+  if (ex.superset_group) card.classList.add("ss");
   const uni = !!ex.unilateral;
   if (bwf) {
     const w = bodyweight();
@@ -341,10 +372,12 @@ function exerciseCard(ex, i) {
       numInput(s, "reps", unit === "sec" ? "decimal" : "numeric", `${ex.name} série ${label}`, unit),
       numInput(s, "rpe", "decimal", `${ex.name} série ${label}`, unit),
       el("button", { className: "ok" + (s.completed ? " on" : ""), textContent: "OK", "aria-label": "Valider la série", onclick: () => toggleDone(ex, s) })));
+    if (ex.showTempo || s.tempo) card.append(tempoInput(ex, s, label));
   });
   card.append(el("button", { className: "add", textContent: "+ Ajouter une série", onclick: () => {
     const last = ex.sets[ex.sets.length - 1];
     const nouvelle = { set_type: "N", weight_kg: last ? last.weight_kg : 0, reps: last ? last.reps : 0, rpe: null, completed: false };
+    if (last && last.tempo) nouvelle.tempo = last.tempo; // le tempo suit la série précédente
     if (uni) nouvelle.side = last && last.side === "D" ? "G" : "D"; // l'autre bras
     ex.sets.push(nouvelle);
     persist(); render();
@@ -580,6 +613,11 @@ setInterval(tick, 250);
 // ───────── Envoi ─────────
 function payloadFromDraft() {
   const wf = draft.worked_from, wt = draft.worked_to || wf;
+  // Un superset exige 2 exercices portant des séries validées : on renumérote les groupes valides (1, 2…).
+  const compte = new Map();
+  draft.exercises.forEach((e) => { if (e.superset_group && e.sets.some((s) => s.completed)) compte.set(e.superset_group, (compte.get(e.superset_group) || 0) + 1); });
+  const groupes = new Map();
+  [...compte].filter(([, n]) => n >= 2).forEach(([g], k) => groupes.set(g, k + 1));
   return {
     client_uuid: draft.client_uuid, name: draft.name.trim() || "Séance", template_id: draft.template_id || null,
     bodyweight_kg: cfg.bodyweight_kg || catalog.last_bodyweight_kg || null,
@@ -589,10 +627,12 @@ function payloadFromDraft() {
       name: e.name, create: !!e.create,
       load_formula: e.create ? e.load_formula || "weight" : "weight", unit: e.create ? e.unit || "reps" : "reps",
       emom_interval_sec: e.block ? 60 : null,
+      superset_group: groupes.get(e.superset_group) || null,
       sets: [...sets].sort((a, b) => (a.minute || 0) - (b.minute || 0)).map((s) => ({
         set_type: s.set_type, weight_kg: s.weight_kg || 0, reps: s.reps || 0, rpe: s.rpe || null, completed: true,
         duration_s: s.duration_s ?? null, emom_minute: s.minute ?? null,
         side: e.unilateral ? s.side || null : null,
+        tempo: s.tempo || null,
       })),
     })),
   };

@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 SetType = Literal["W", "F", "D", "N"]  # N = série de travail ; renumérotée côté serveur
 
 _ISO = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}")
+_TEMPO = re.compile(r"^\d{4}$")
 
 
 class SetIn(BaseModel):
@@ -22,6 +23,14 @@ class SetIn(BaseModel):
     completed: bool = False
     duration_s: float | None = Field(None, ge=0, le=900)  # EMOM : temps mis dans la minute
     emom_minute: int | None = Field(None, ge=1, le=500)
+    tempo: str | None = None  # 4 chiffres (ex. « 3010 ») ; absent = 1010
+
+    @field_validator("tempo")
+    @classmethod
+    def _tempo(_cls, v: str | None) -> str | None:
+        if v is not None and not _TEMPO.match(v):
+            raise ValueError("tempo à 4 chiffres attendu (ex. 3010)")
+        return v
 
 
 class ExerciseIn(BaseModel):
@@ -32,6 +41,7 @@ class ExerciseIn(BaseModel):
     load_formula: Literal["weight", "bw_plus_weight"] = "weight"
     unit: Literal["reps", "sec"] = "reps"  # 'sec' : exercice statique, `reps` = secondes tenues
     emom_interval_sec: int | None = Field(None, ge=10, le=900)
+    superset_group: int | None = Field(None, ge=1, le=40)  # exercices enchaînés : même numéro
 
     @field_validator("name")
     @classmethod
@@ -60,6 +70,18 @@ class WorkoutIn(BaseModel):
         if v is not None and not _ISO.match(v):
             raise ValueError("date ISO attendue (AAAA-MM-JJTHH:MM)")
         return v
+
+    @model_validator(mode="after")
+    def _supersets(self):
+        """Un groupe de superset réunit au moins deux exercices."""
+        tailles: dict[int, int] = {}
+        for ex in self.exercises:
+            if ex.superset_group is not None:
+                tailles[ex.superset_group] = tailles.get(ex.superset_group, 0) + 1
+        seuls = sorted(g for g, n in tailles.items() if n < 2)
+        if seuls:
+            raise ValueError(f"superset à un seul exercice (groupe {seuls[0]})")
+        return self
 
     @model_validator(mode="after")
     def _plage_de_travail(self):

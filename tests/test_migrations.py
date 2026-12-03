@@ -222,3 +222,14 @@ def test_migration_013_cree_les_index_des_seances_sur_base_en_version_12(db):
     with sqlite3.connect(db) as conn:
         noms = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'index'")}
     assert {"idx_wss_session_ex", "idx_wse_session", "idx_wse_exercise"} <= noms
+
+
+def test_migration_015_ajoute_superset_et_tempo_sur_base_en_version_14(db):
+    with sqlite3.connect(db) as conn:
+        conn.execute("ALTER TABLE workout_session_exercises DROP COLUMN superset_group")
+        conn.execute("ALTER TABLE workout_session_sets DROP COLUMN tempo")
+        conn.execute("PRAGMA user_version = 14")
+    connection.init_db()
+    assert _version(db) == connection.latest_version() >= 15
+    assert "superset_group" in _columns(db, "workout_session_exercises")
+    assert "tempo" in _columns(db, "workout_session_sets")

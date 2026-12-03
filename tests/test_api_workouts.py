@@ -669,3 +669,73 @@ def test_precedent_reste_rapide_sur_un_gros_historique(client, conn):
     r = client.get("/api/exercises", headers=H)
     assert r.status_code == 200 and set(r.json()["previous"]) == {"A", "B", "C"}
     assert time.perf_counter() - t < 5, "la requête « Préc. » est redevenue lente"
+
+
+def _superset_payload(tempo="3010", groupes=(1, 1, 1)):
+    exos = []
+    for nom, g in zip(("Pull Up", "Push Up", "Dips"), groupes, strict=True):
+        s = {"set_type": "N", "weight_kg": 0, "reps": 6, "completed": True}
+        if tempo:
+            s["tempo"] = tempo
+        exos.append({"name": nom, "create": True, "superset_group": g, "sets": [s, dict(s)]})
+    return _payload(client_uuid="uuid-superset-1", exercises=exos)
+
+
+def test_superset_et_tempo_sont_enregistres(client, conn):
+    r = client.post("/api/workouts", json=_superset_payload(), headers=H)
+    assert r.status_code == 200
+    groupes = conn.execute(
+        "SELECT superset_group FROM workout_session_exercises WHERE session_id = ? ORDER BY position",
+        (r.json()["id"],),
+    ).fetchall()
+    assert [g[0] for g in groupes] == [1, 1, 1]
+    tempos = {
+        t[0]
+        for t in conn.execute(
+            "SELECT s.tempo FROM workout_session_sets s JOIN workout_session_exercises e "
+            "ON e.id = s.session_ex_id WHERE e.session_id = ?",
+            (r.json()["id"],),
+        )
+    }
+    assert tempos == {"3010"}
+
+
+def test_sans_superset_ni_tempo_les_colonnes_restent_nulles(client, conn):
+    r = client.post("/api/workouts", json=_payload(), headers=H)
+    sid = r.json()["id"]
+    assert (
+        conn.execute(
+            "SELECT COUNT(*) FROM workout_session_exercises WHERE session_id = ? "
+            "AND superset_group IS NOT NULL",
+            (sid,),
+        ).fetchone()[0]
+        == 0
+    )
+    assert (
+        conn.execute(
+            "SELECT COUNT(*) FROM workout_session_sets s JOIN workout_session_exercises e "
+            "ON e.id = s.session_ex_id WHERE e.session_id = ? AND s.tempo IS NOT NULL",
+            (sid,),
+        ).fetchone()[0]
+        == 0
+    )
+
+
+@pytest.mark.parametrize("tempo", ["301", "30100", "abcd", "3 10"])
+def test_tempo_invalide_refuse(client, tempo):
+    r = client.post("/api/workouts", json=_superset_payload(tempo=tempo), headers=H)
+    assert r.status_code == 422
+
+
+def test_superset_a_un_seul_exercice_refuse(client):
+    r = client.post("/api/workouts", json=_superset_payload(groupes=(1, 2, 2)), headers=H)
+    assert r.status_code == 422
+
+
+def test_historique_detail_renvoie_superset_et_tempo(client, db):
+    from src.collectors import workout_db
+
+    sid = client.post("/api/workouts", json=_superset_payload(), headers=H).json()["id"]
+    detail = workout_db.get_session_detail(sid)
+    assert [e["superset_group"] for e in detail["exercises"]] == [1, 1, 1]
+    assert detail["exercises"][0]["sets"][0]["tempo"] == "3010"

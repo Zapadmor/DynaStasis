@@ -113,6 +113,7 @@ def _series(rows: list[dict], *, emom: bool) -> list[dict]:
                 "completed": True,
                 "duration_s": _num(r.get("duree_s")),
                 "emom_minute": int(minute) if minute else None,
+                "tempo": (str(r.get("tempo") or "").strip() or None),
             }
         )
     return out
@@ -125,6 +126,7 @@ def _exercice(info: dict, sets: list[dict], emom: bool) -> dict:
         "load_formula": info.get("load_formula") or "weight",
         "unit": info.get("unit") or "reps",
         "emom_interval_sec": 60 if emom else None,
+        "superset_group": info.get("superset_group"),
         "sets": sets,
     }
 
@@ -186,6 +188,7 @@ def formulaire_depuis_detail(detail: dict) -> dict:
             "create": False,
             "load_formula": ex.get("load_formula") or "weight",
             "unit": ex.get("unit") or "reps",
+            "superset_group": ex.get("superset_group"),
         }
         sets = [s for s in ex["sets"] if s.get("completed")]
         if not sets:
@@ -223,6 +226,7 @@ def _ligne_depuis_base(s: dict, exercice: str | None = None) -> dict:
         "rpe": s.get("rpe"),
         "minute": s.get("emom_minute"),
         "duree_s": s.get("duration_s"),
+        "tempo": s.get("tempo"),
     }
     if exercice is not None:
         ligne["exercice"] = exercice
