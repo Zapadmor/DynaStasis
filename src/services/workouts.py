@@ -109,7 +109,9 @@ def propose_equipement(info: dict) -> bool:
     return (info.get("load_formula") or "weight") == "weight" and not est_statique(info)
 
 
-def _series(rows: list[dict], *, emom: bool, statique: bool = False) -> list[dict]:
+def _series(
+    rows: list[dict], *, emom: bool, statique: bool = False, sans_cote: bool = False
+) -> list[dict]:
     out = []
     for r in retirer_lignes_vides(rows):
         minute = _num(r.get("minute")) if emom else None
@@ -119,7 +121,7 @@ def _series(rows: list[dict], *, emom: bool, statique: bool = False) -> list[dic
                 "weight_kg": _num(r.get("kg")) or 0.0,
                 "reps": _num(r["reps"]),
                 "rpe": _num(r.get("rpe")),
-                "side": r.get("side") or None,
+                "side": None if sans_cote else (r.get("side") or None),
                 "completed": True,
                 "duration_s": _num(r.get("duree_s")),
                 "emom_minute": int(minute) if minute else None,
@@ -162,7 +164,12 @@ def construire_payload(
     exercices: list[dict] = []
     for el in elements:
         if el["kind"] == "exo":
-            sets = _series(el["rows"], emom=False, statique=est_statique(el["info"]))
+            sets = _series(
+                el["rows"],
+                emom=False,
+                statique=est_statique(el["info"]),
+                sans_cote=el["info"].get("equipment") == "barbell",
+            )
             if sets:
                 exercices.append(_exercice(el["info"], sets, emom=False))
         else:

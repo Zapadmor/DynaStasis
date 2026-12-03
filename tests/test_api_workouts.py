@@ -808,3 +808,14 @@ def test_catalogue_expose_option_equipement_et_dernier_equipement(client, conn):
     opt = {e["name"]: e["equipment_option"] for e in cat["exercises"]}
     assert opt["Curl"] is True and opt["Traction"] is False and opt["Hang"] is False
     assert cat["last_equipment"] == {"Curl": "dumbbell"}
+
+
+def test_cote_refuse_a_la_barre_accepte_aux_halteres(client):
+    def payload(equipment, uid):
+        ex = _exo("Curl", equipment=equipment, set={"side": "D"})
+        return _payload(client_uuid=uid, exercises=[ex])
+
+    r = client.post("/api/workouts", json=payload("barbell", "uuid-cote-1"), headers=H)
+    assert r.status_code == 422 and "côté" in r.json()["detail"]
+    r = client.post("/api/workouts", json=payload("dumbbell", "uuid-cote-2"), headers=H)
+    assert r.status_code == 200

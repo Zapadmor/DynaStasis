@@ -70,6 +70,9 @@ const unitOf = (ex) => ex.unit || libOf(ex.name)?.unit || "reps";
 const estStatique = (ex) => unitOf(ex) === "sec"; // maintien : pas de tempo
 // Barre ou altères : exercices à charge seule (hors poids du corps) et non statiques.
 const proposeEquipement = (ex) => formulaOf(ex) === "weight" && unitOf(ex) === "reps";
+const equipementParDefaut = (ex) => (catalog.last_equipment || {})[ex.name] || "barbell";
+// Côtés D/G (un bras après l'autre) : uniquement aux altères, ou pour un exercice sans choix d'équipement.
+const coteAutorise = (ex) => !proposeEquipement(ex) || ex.equipment === "dumbbell";
 const bodyweight = () => cfg.bodyweight_kg || catalog.last_bodyweight_kg || null;
 
 function prevOf(name, idx, side = null) {
@@ -110,8 +113,8 @@ function renderStatus() {
 function addExercise(info) {
   if (!draft.exercises.some((e) => !e.block && norm(e.name) === norm(info.name))) {
     const ex = { ...info, sets: [blankSet(info.name)] };
-    if (proposeEquipement(ex)) ex.equipment = (catalog.last_equipment || {})[info.name] || "barbell";
-    if (estUnilateral(info.name)) { ex.unilateral = true; ex.sets[0].side = "D"; }
+    if (proposeEquipement(ex)) ex.equipment = equipementParDefaut(ex);
+    if (coteAutorise(ex) && estUnilateral(info.name)) { ex.unilateral = true; ex.sets[0].side = "D"; }
     draft.exercises.push(ex);
     persist();
   }
@@ -140,7 +143,8 @@ function startFromTemplate(t) {
   t.exercises.forEach((e) => {
     const sets = (e.sets.length ? e.sets : [blankSet(e.name)]).map((s) => ({ ...s, rpe: null, completed: false }));
     const ex = { name: e.name, unit: e.unit || undefined, sets };
-    if (!e.emom_interval_sec && estUnilateral(e.name)) { ex.unilateral = true; ex.sets.forEach((s, i) => { s.side = i % 2 ? "G" : "D"; }); }
+    if (proposeEquipement(ex)) ex.equipment = equipementParDefaut(ex);
+    if (!e.emom_interval_sec && coteAutorise(ex) && estUnilateral(e.name)) { ex.unilateral = true; ex.sets.forEach((s, i) => { s.side = i % 2 ? "G" : "D"; }); }
     if (e.emom_interval_sec) { // un exercice EMOM de template = un bloc d'un exercice, une série par minute
       const id = newBlockId();
       draft.blocks[id] = { t0: null, el: 0 };
@@ -344,14 +348,18 @@ function exerciseCard(ex, i) {
   const done = ex.sets.filter((s) => s.completed).length, todo = ex.sets.length - done;
   const card = el("div", { className: "card" });
   card.append(el("div", { className: "ctitle" }, el("strong", { textContent: ex.name }),
-    el("button", { className: "t" + (ex.unilateral ? " on" : ""), textContent: ex.unilateral ? "Côtés D/G" : "Côtés", title: "Exercice unilatéral : une série par bras",
+    coteAutorise(ex) ? el("button", { className: "t" + (ex.unilateral ? " on" : ""), textContent: ex.unilateral ? "Côtés D/G" : "Côtés", title: "Exercice unilatéral : une série par bras",
       onclick: () => {
         ex.unilateral = !ex.unilateral;
         ex.sets.forEach((s, k) => { s.side = ex.unilateral ? (k % 2 ? "G" : "D") : null; });
         persist(); render();
-      } }),
+      } }) : null,
     proposeEquipement(ex) ? el("button", { className: "t on", textContent: ex.equipment === "dumbbell" ? "Altères" : "Barre", title: "Barre ou altères",
-      onclick: () => { ex.equipment = ex.equipment === "dumbbell" ? "barbell" : "dumbbell"; persist(); render(); } }) : null,
+      onclick: () => {
+        ex.equipment = ex.equipment === "dumbbell" ? "barbell" : "dumbbell";
+        if (ex.equipment === "barbell") { ex.unilateral = false; ex.sets.forEach((s) => { s.side = null; }); } // plus de D/G à la barre
+        persist(); render();
+      } }) : null,
     estStatique(ex) ? null : el("button", { className: "t" + (ex.showTempo || ex.sets.some((x) => x.tempo) ? " on" : ""), textContent: "Tempo", title: "Saisir le tempo (4 chiffres, défaut 1010)",
       onclick: () => { ex.showTempo = !ex.showTempo; persist(); render(); } }),
     ...supersetButtons(ex, i),
@@ -651,7 +659,7 @@ function payloadFromDraft() {
       sets: [...sets].sort((a, b) => (a.minute || 0) - (b.minute || 0)).map((s) => ({
         set_type: s.set_type, weight_kg: s.weight_kg || 0, reps: s.reps || 0, rpe: s.rpe || null, completed: true,
         duration_s: s.duration_s ?? null, emom_minute: s.minute ?? null,
-        side: e.unilateral ? s.side || null : null,
+        side: e.unilateral && coteAutorise(e) ? s.side || null : null,
         tempo: estStatique(e) ? null : s.tempo || null,
       })),
     })),
