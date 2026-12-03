@@ -865,7 +865,8 @@ CREATE TABLE IF NOT EXISTS exercise_library (
     load_formula TEXT    NOT NULL DEFAULT 'weight',
     unit         TEXT    NOT NULL DEFAULT 'reps',  -- 'reps' ou 'sec' (statique : reps = secondes tenues)
     rep_factor   REAL    NOT NULL DEFAULT 1.0,     -- conversion des reps (muscle-up, grips) dans le volume
-    bw_fraction  REAL    NOT NULL DEFAULT 1.0      -- part du poids du corps soulevée (bw_plus_weight)
+    bw_fraction  REAL    NOT NULL DEFAULT 1.0,     -- part du poids du corps soulevée (bw_plus_weight)
+    masque       INTEGER NOT NULL DEFAULT 0       -- 1 : gardé pour l'historique, absent des listes de choix
     -- 'weight'        : charge = poids utilisé
     -- 'bw_plus_weight': charge = poids du corps + lest (tractions, dips)
 );

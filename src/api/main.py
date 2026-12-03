@@ -102,7 +102,8 @@ def exercises() -> dict:
         lib = [
             dict(r)
             for r in conn.execute(
-                "SELECT name, category, load_formula, unit, bw_fraction FROM exercise_library ORDER BY name"
+                "SELECT name, category, load_formula, unit, bw_fraction, masque FROM exercise_library"
+                " ORDER BY name"
             )
         ]
         for e in lib:  # la PWA affiche barre/altères et masque le tempo d'après ces drapeaux

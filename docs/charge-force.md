@@ -152,3 +152,7 @@ Deux axes séparés (décision de l'utilisateur), chacun avec CTL/ATL en moyenne
 - Affichage : Vigueur → Charge & Récupération → « Calcul local (expérimental) ».
 - Constat : la readiness atteint les bornes 0 et 100 sur la période (les échelles `FORME_SCALE` et
   `HRV_Z_SCALE` saturent). Non corrigé : ce sont des hypothèses à revoir.
+- `force-2` : une ligne de séance dont l'exercice n'existe plus en bibliothèque (supprimé hors de l'app,
+  clés étrangères non vérifiées) est comptée avec les valeurs par défaut (`weight`, `reps`, facteurs 1) et
+  la séance porte le drapeau `exercice_inconnu`. Auparavant ces séries étaient ignorées sans avertissement.
+  Pour retirer un exercice des listes sans casser l'historique : `masque = 1` (migration 019), pas de suppression.

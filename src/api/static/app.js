@@ -159,7 +159,7 @@ function startFromTemplate(t) {
 
 function optionsFor(select) {
   const groups = {};
-  catalog.exercises.forEach((e) => { (groups[e.category || "Autres"] ||= []).push(e); });
+  catalog.exercises.filter((e) => !e.masque).forEach((e) => { (groups[e.category || "Autres"] ||= []).push(e); });
   Object.keys(groups).sort().forEach((cat) => {
     const g = el("optgroup", { label: cat });
     groups[cat].forEach((e) => g.append(el("option", { value: e.name, textContent: e.name })));
@@ -180,7 +180,9 @@ function newExerciseForm(onDone) {
   const go = el("button", { className: "add", textContent: "Créer l'exercice", onclick: () => {
     const n = name.value.trim();
     if (!n) { msg.textContent = "Nom requis."; return; }
-    if (libOf(n)) { msg.textContent = "Existe déjà : sélectionne-le dans la liste."; return; }
+    const lib = libOf(n);
+    if (lib && lib.masque) { onDone({ name: lib.name }); return; } // masqué : repris depuis la bibliothèque
+    if (lib) { msg.textContent = "Existe déjà : sélectionne-le dans la liste."; return; }
     onDone({
       name: n, create: true,
       load_formula: kind === "charge" ? "weight" : "bw_plus_weight",

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import pandas as pd
 
@@ -118,7 +118,11 @@ def calculer_endurance(
 
 
 def _seances_force(conn: sqlite3.Connection) -> list[dict]:
-    """Séances PWA au format attendu par `force_load_detail` (bibliothèque d'exercices jointe)."""
+    """Séances PWA au format attendu par `force_load_detail` (bibliothèque d'exercices jointe).
+
+    Un exercice absent de la bibliothèque (ligne supprimée hors de l'app) n'est pas écarté : ses séries
+    comptent avec les valeurs par défaut (charge seule, en répétitions) et la séance est marquée
+    `exercice_inconnu`."""
     seances = {
         r["id"]: {**dict(r), "exercises": []}
         for r in conn.execute(
@@ -128,16 +132,20 @@ def _seances_force(conn: sqlite3.Connection) -> list[dict]:
     }
     exercices: dict[int, dict] = {}
     for r in conn.execute(
-        "SELECT wse.id AS se_id, wse.session_id, wse.emom_interval_sec, e.name, e.unit,"
-        " e.load_formula, e.rep_factor, e.bw_fraction"
-        " FROM workout_session_exercises wse JOIN exercise_library e ON e.id = wse.exercise_id"
+        "SELECT wse.id AS se_id, wse.session_id, wse.emom_interval_sec, e.name,"
+        " COALESCE(e.unit, 'reps') AS unit, COALESCE(e.load_formula, 'weight') AS load_formula,"
+        " COALESCE(e.rep_factor, 1.0) AS rep_factor, COALESCE(e.bw_fraction, 1.0) AS bw_fraction,"
+        " e.id IS NULL AS inconnu"
+        " FROM workout_session_exercises wse LEFT JOIN exercise_library e ON e.id = wse.exercise_id"
         " ORDER BY wse.session_id, wse.position"
     ):
-        ex = {k: r[k] for k in r.keys() if k not in ("se_id", "session_id")}
+        ex = {k: r[k] for k in r.keys() if k not in ("se_id", "session_id", "inconnu")}
         ex["sets"] = []
         exercices[r["se_id"]] = ex
         if r["session_id"] in seances:
             seances[r["session_id"]]["exercises"].append(ex)
+            if r["inconnu"]:
+                seances[r["session_id"]]["exercice_inconnu"] = True
     for r in conn.execute(
         "SELECT session_ex_id, set_type, weight_kg, load_kg, reps, completed, rpe, duration_s,"
         " emom_minute FROM workout_session_sets ORDER BY session_ex_id, set_index"
@@ -154,8 +162,18 @@ def calculer_force() -> int:
         seances = _seances_force(conn)
         conn.execute("DELETE FROM charge_force_locale")
         for s in seances:
-            stockage.enregistrer_charge_force(conn, s["id"], s["date_entry"], force_load_detail(s))
+            detail = force_load_detail(s)
+            if s.get("exercice_inconnu"):
+                detail = replace(detail, flags=tuple(sorted({*detail.flags, "exercice_inconnu"})))
+            stockage.enregistrer_charge_force(conn, s["id"], s["date_entry"], detail)
     return len(seances)
+
+
+def seances_exercice_inconnu(conn: sqlite3.Connection) -> int:
+    """Séances de force dont un exercice n'existe plus dans la bibliothèque."""
+    return conn.execute(
+        "SELECT COUNT(*) FROM charge_force_locale WHERE ',' || flags || ',' LIKE '%,exercice_inconnu,%'"
+    ).fetchone()[0]
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -283,6 +301,13 @@ def main(argv: list[str]) -> int:
     if not args.endurance_only:
         try:
             print(f"[charge] force : {calculer_force()} séance(s) calculée(s)")
+            with db_session() as conn:
+                n_inconnu = seances_exercice_inconnu(conn)
+            if n_inconnu:
+                print(
+                    f"[charge] attention : {n_inconnu} séance(s) avec un exercice absent de la"
+                    " bibliothèque (valeurs par défaut utilisées)"
+                )
         except Exception as exc:
             print(f"[charge] force : échec ({exc})")
             code = 1

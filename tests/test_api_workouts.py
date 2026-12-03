@@ -819,3 +819,15 @@ def test_cote_refuse_a_la_barre_accepte_aux_halteres(client):
     assert r.status_code == 422 and "côté" in r.json()["detail"]
     r = client.post("/api/workouts", json=payload("dumbbell", "uuid-cote-2"), headers=H)
     assert r.status_code == 200
+
+
+def test_exercice_masque_expose_et_utilisable(client, conn):
+    """Masqué : renvoyé avec son drapeau (la PWA le retire des listes) et toujours accepté à l'envoi."""
+    conn.execute("INSERT INTO exercise_library (name, masque) VALUES ('Plank', 1), ('Pull Up', 0)")
+    conn.commit()
+    lib = {
+        e["name"]: e["masque"] for e in client.get("/api/exercises", headers=H).json()["exercises"]
+    }
+    assert lib == {"Plank": 1, "Pull Up": 0}
+    p = _payload(exercises=[{"name": "plank", "sets": [{"set_type": "N", "reps": 30}]}])
+    assert client.post("/api/workouts", json=p, headers=H).status_code == 200
