@@ -131,7 +131,12 @@ def _carte_exo(el: dict, precedent: dict[str, list[dict]]) -> list[dict]:
                 label_visibility="collapsed",
             )
         ]
-    colonnes = None if not w.est_statique(info) else [c for c in _COLONNES_EXO if c != "Tempo"]
+    masquees = set()
+    if w.est_statique(info):
+        masquees.add("Tempo")
+    if info.get("equipment") == "barbell":  # pas de côté D/G à la barre
+        masquees.add("Côté")
+    colonnes = [c for c in _COLONNES_EXO if c not in masquees] if masquees else None
     edited = st.data_editor(
         _df_exo(el, precedent),
         key=cle,

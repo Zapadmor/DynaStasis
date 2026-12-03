@@ -337,6 +337,8 @@ def _verifier_exercices(conn, payload: dict) -> None:
             formula, unit = lib[0], lib[1]
         if unit == "sec" and any(s.get("tempo") for s in ex["sets"]):
             refuses.append(f"{ex['name']} : pas de tempo sur un exercice statique")
+        if ex.get("equipment") == "barbell" and any(s.get("side") for s in ex["sets"]):
+            refuses.append(f"{ex['name']} : pas de côté D/G à la barre")
         if ex.get("equipment") and not propose_equipement(formula, unit):
             refuses.append(f"{ex['name']} : barre/altères réservés aux exercices à charge")
     if inconnus:
