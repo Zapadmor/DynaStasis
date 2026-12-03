@@ -52,7 +52,9 @@ SRPE_UA = 0.14
 SRPE_RPE_DEFAULT = 6.0
 
 CONFIDENCE_NONE = "nul"
-VERSION_ALGO_FORCE = "force-1"  # à incrémenter si une constante change
+VERSION_ALGO_FORCE = (
+    "force-2"  # force-2 : exercices orphelins comptés  # à incrémenter si une constante change
+)
 
 
 @dataclass(frozen=True)

@@ -8,7 +8,7 @@ from src.database.connection import db_session
 def get_exercises() -> list[dict]:
     with db_session() as conn:
         rows = conn.execute(
-            "SELECT id, name, category, load_formula, unit FROM exercise_library ORDER BY name"
+            "SELECT id, name, category, load_formula, unit, masque FROM exercise_library ORDER BY name"
         ).fetchall()
     return [dict(r) for r in rows]
 

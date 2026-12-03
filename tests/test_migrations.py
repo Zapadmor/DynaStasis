@@ -311,3 +311,15 @@ def test_migration_018_aligne_les_defauts_de_focus_sessions(db):
         vues = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'view'")}
         assert {"v_deep_focus_hebdo", "v_progression_quotidienne"} <= vues
         assert conn.execute("SELECT COUNT(*) FROM v_deep_focus_hebdo").fetchone()[0] >= 1
+
+
+def test_migration_019_ajoute_masque_sans_toucher_aux_exercices(db):
+    with sqlite3.connect(db) as conn:
+        conn.execute("ALTER TABLE exercise_library DROP COLUMN masque")
+        conn.execute("INSERT INTO exercise_library (name) VALUES ('Squat')")
+        conn.execute("PRAGMA user_version = 18")
+    connection.init_db()
+    with sqlite3.connect(db) as conn:
+        assert conn.execute("SELECT name, masque FROM exercise_library").fetchall() == [
+            ("Squat", 0)
+        ]

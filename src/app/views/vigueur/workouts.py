@@ -72,6 +72,7 @@ def _catalogue(exercices: list[dict], etat: dict) -> dict[str, dict]:
             "load_formula": e["load_formula"],
             "unit": e["unit"],
             "category": e["category"],
+            "masque": bool(e.get("masque")),
         }
         for e in exercices
     }
@@ -152,7 +153,16 @@ def _creer_exercice() -> None:
     exercices, precedent, _ = _lecture_base()
     if not nom:
         return _message("err", "Nom d'exercice requis.")
-    if nom.lower() in {n.lower() for n in _catalogue(exercices, etat)}:
+    catalogue = _catalogue(exercices, etat)
+    existant = next((i for n, i in catalogue.items() if n.lower() == nom.lower()), None)
+    if existant and existant.get("masque"):  # exercice masqué : on le reprend tel quel
+        info = {k: existant[k] for k in ("name", "create", "load_formula", "unit")}
+        etat["elements"].append(
+            _element(etat, "exo", info=info, rows=[_ligne_vide(precedent.get(info["name"]))])
+        )
+        st.session_state["wk_new_name"] = ""
+        return _message("ok", f"« {info['name']} » était masqué : repris depuis la bibliothèque.")
+    if existant:
         return _message("err", "Cet exercice existe déjà : choisis-le dans la liste.")
     genre = _KINDS[st.session_state.get("wk_new_kind", "Charge (barre, haltères)")]
     info = {
@@ -360,7 +370,10 @@ def _tab_log_workouts() -> None:
 
     # ── ajout d'un exercice / d'un EMOM ──
     with st.expander("Ajouter un exercice", expanded=not etat["elements"]):
-        noms = sorted(catalogue, key=lambda n: ((catalogue[n].get("category") or "~"), n.lower()))
+        noms = sorted(
+            (n for n in catalogue if not catalogue[n].get("masque")),
+            key=lambda n: ((catalogue[n].get("category") or "~"), n.lower()),
+        )
         c_sel, c_btn = st.columns([4, 1])
         with c_sel:
             st.selectbox(

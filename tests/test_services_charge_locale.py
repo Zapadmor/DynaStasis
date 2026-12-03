@@ -243,3 +243,19 @@ def test_cli_applique_les_migrations_en_attente(db, monkeypatch):
     with sqlite3.connect(db) as c:
         assert c.execute("PRAGMA user_version").fetchone()[0] >= 17
         assert "type" in {r[1] for r in c.execute("PRAGMA table_info(charge_locale)")}
+
+
+def test_calculer_force_compte_et_signale_un_exercice_orphelin(conn):
+    """Exercice supprimé de la bibliothèque hors de l'app : séries comptées, séance signalée."""
+    _seance(conn, 1, "2026-11-02")
+    conn.commit()
+    svc.calculer_force()
+    avec = conn.execute("SELECT charge FROM charge_force_locale").fetchone()[0]
+    conn.execute("PRAGMA foreign_keys = OFF")
+    conn.execute("DELETE FROM exercise_library WHERE id = 1")
+    conn.commit()
+    svc.calculer_force()
+    charge, flags = conn.execute("SELECT charge, flags FROM charge_force_locale").fetchone()
+    assert charge == pytest.approx(avec)  # Squat était déjà « weight » / « reps »
+    assert "exercice_inconnu" in flags.split(",")
+    assert svc.seances_exercice_inconnu(conn) == 1
