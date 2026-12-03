@@ -264,3 +264,50 @@ def test_migration_016_fusionne_wrist_curl_et_porte_l_equipement(db):
             "SELECT exercise_id, equipment FROM workout_session_exercises WHERE session_id = 9001 ORDER BY position"
         ).fetchall()
     assert rows == [(9001, "barbell"), (9001, "dumbbell")]
+
+
+def test_migration_018_aligne_les_defauts_de_focus_sessions(db):
+    """Table d'avant la correction (défaut 'local', created_at UTC, piliers en dernier) : reconstruite,
+    lignes et vues conservées."""
+    with sqlite3.connect(db) as conn:
+        conn.executescript(
+            """
+            DROP VIEW IF EXISTS v_deep_focus_hebdo;
+            DROP VIEW IF EXISTS v_progression_quotidienne;
+            DROP TABLE focus_sessions;
+            CREATE TABLE focus_sessions (
+                id INTEGER PRIMARY KEY, numero_session INTEGER UNIQUE,
+                date_session TEXT NOT NULL, heure_debut TEXT NOT NULL, heure_fin TEXT,
+                duree_min REAL, heures_manuelles REAL, channel TEXT DEFAULT 'local',
+                source TEXT NOT NULL DEFAULT 'local'
+                    CHECK (source IN ('discord_wrk','local_cli','manual')),
+                semaine_id INTEGER REFERENCES semaines_audit(id),
+                created_at TEXT NOT NULL DEFAULT (datetime('now')), piliers TEXT,
+                UNIQUE (date_session, heure_debut, source)
+            );
+            INSERT INTO focus_sessions (numero_session, date_session, heure_debut, duree_min,
+                source, created_at, piliers)
+                VALUES (1, '2026-01-05', '09:00', 50, 'discord_wrk', '2026-01-05 08:00:00', 'FORGE');
+            PRAGMA user_version = 17;
+            """
+        )
+    connection.init_db()
+    assert _version(db) == connection.latest_version() >= 18
+    with sqlite3.connect(db) as conn:
+        cols = {r[1]: r[4] for r in conn.execute("PRAGMA table_info(focus_sessions)")}
+        assert cols["source"] == "'local_cli'"
+        assert "localtime" in cols["created_at"]
+        assert list(cols).index("piliers") < list(cols).index("source")
+        ligne = conn.execute(
+            "SELECT numero_session, source, created_at, piliers FROM focus_sessions"
+        ).fetchone()
+        assert ligne == (1, "discord_wrk", "2026-01-05 08:00:00", "FORGE")
+        conn.execute(
+            "INSERT INTO focus_sessions (date_session, heure_debut) VALUES ('2026-01-06', '10:00')"
+        )
+        assert conn.execute(
+            "SELECT source FROM focus_sessions WHERE date_session = '2026-01-06'"
+        ).fetchone() == ("local_cli",)
+        vues = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'view'")}
+        assert {"v_deep_focus_hebdo", "v_progression_quotidienne"} <= vues
+        assert conn.execute("SELECT COUNT(*) FROM v_deep_focus_hebdo").fetchone()[0] >= 1

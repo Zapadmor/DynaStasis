@@ -81,7 +81,7 @@ CREATE TABLE IF NOT EXISTS focus_sessions (
     heures_manuelles    REAL,
     channel             TEXT    DEFAULT 'local',
     piliers             TEXT,   -- pilier(s) taggés, CSV parmi FORGE/LOGOS/VIGUEUR/RESONNANCE/SYSTEME
-    source              TEXT    NOT NULL DEFAULT 'local'
+    source              TEXT    NOT NULL DEFAULT 'local_cli'
                          CHECK (source IN ('discord_wrk','local_cli','manual')),
     semaine_id          INTEGER REFERENCES semaines_audit(id),
     created_at          TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
