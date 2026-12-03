@@ -229,3 +229,17 @@ def test_synchro_survit_a_un_echec_du_calcul_local(db, monkeypatch, capsys):
 def test_synchro_calcule_les_activites_recues(conn):
     vigueur_bot._calcul_local(FakeClient(), [_act("a1", "2026-11-02")])
     assert conn.execute("SELECT COUNT(*) FROM charge_locale").fetchone()[0] == 1
+
+
+def test_cli_applique_les_migrations_en_attente(db, monkeypatch):
+    """Base restée en version 16 (avant 017) : la commande migre avant d'écrire."""
+    import sqlite3
+
+    with sqlite3.connect(db) as c:
+        c.execute("DROP TABLE charge_force_locale")
+        c.execute("ALTER TABLE charge_locale DROP COLUMN type")
+        c.execute("PRAGMA user_version = 16")
+    assert svc.main(["--force-only"]) == 0
+    with sqlite3.connect(db) as c:
+        assert c.execute("PRAGMA user_version").fetchone()[0] >= 17
+        assert "type" in {r[1] for r in c.execute("PRAGMA table_info(charge_locale)")}

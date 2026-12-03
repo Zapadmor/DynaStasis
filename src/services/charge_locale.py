@@ -261,6 +261,9 @@ def main(argv: list[str]) -> int:
     )
     args = parser.parse_args(argv)
 
+    from src.database.connection import init_db
+
+    init_db()  # idempotent : applique les migrations en attente (017), comme `sync`
     code = 0
     if not args.force_only:
         try:
@@ -278,7 +281,11 @@ def main(argv: list[str]) -> int:
             for e in b.erreurs[:5]:
                 print(f"  ! {e}")
     if not args.endurance_only:
-        print(f"[charge] force : {calculer_force()} séance(s) calculée(s)")
+        try:
+            print(f"[charge] force : {calculer_force()} séance(s) calculée(s)")
+        except Exception as exc:
+            print(f"[charge] force : échec ({exc})")
+            code = 1
     df = courbes()
     if not df.empty:
         dernier = df.iloc[-1]
