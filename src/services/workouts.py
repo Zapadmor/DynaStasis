@@ -99,7 +99,17 @@ def lignes_depuis_modele(sets: list[dict]) -> list[dict]:
     ]
 
 
-def _series(rows: list[dict], *, emom: bool) -> list[dict]:
+def est_statique(info: dict) -> bool:
+    """Exercice statique (maintien) : mesuré en secondes, sans tempo."""
+    return (info.get("unit") or "reps") == "sec"
+
+
+def propose_equipement(info: dict) -> bool:
+    """Barre ou altères : exercice à charge seule (hors poids du corps), non statique."""
+    return (info.get("load_formula") or "weight") == "weight" and not est_statique(info)
+
+
+def _series(rows: list[dict], *, emom: bool, statique: bool = False) -> list[dict]:
     out = []
     for r in retirer_lignes_vides(rows):
         minute = _num(r.get("minute")) if emom else None
@@ -113,7 +123,7 @@ def _series(rows: list[dict], *, emom: bool) -> list[dict]:
                 "completed": True,
                 "duration_s": _num(r.get("duree_s")),
                 "emom_minute": int(minute) if minute else None,
-                "tempo": (str(r.get("tempo") or "").strip() or None),
+                "tempo": None if statique else (str(r.get("tempo") or "").strip() or None),
             }
         )
     return out
@@ -127,6 +137,7 @@ def _exercice(info: dict, sets: list[dict], emom: bool) -> dict:
         "unit": info.get("unit") or "reps",
         "emom_interval_sec": 60 if emom else None,
         "superset_group": info.get("superset_group"),
+        "equipment": info.get("equipment") if propose_equipement(info) else None,
         "sets": sets,
     }
 
@@ -151,13 +162,15 @@ def construire_payload(
     exercices: list[dict] = []
     for el in elements:
         if el["kind"] == "exo":
-            sets = _series(el["rows"], emom=False)
+            sets = _series(el["rows"], emom=False, statique=est_statique(el["info"]))
             if sets:
                 exercices.append(_exercice(el["info"], sets, emom=False))
         else:
             for info in el["infos"]:
                 rows = [r for r in el["rows"] if r.get("exercice") == info["name"]]
-                sets = _series(sorted(rows, key=lambda r: r["minute"]), emom=True)
+                sets = _series(
+                    sorted(rows, key=lambda r: r["minute"]), emom=True, statique=est_statique(info)
+                )
                 if sets:
                     exercices.append(_exercice(info, sets, emom=True))
     payload = {
@@ -189,6 +202,7 @@ def formulaire_depuis_detail(detail: dict) -> dict:
             "load_formula": ex.get("load_formula") or "weight",
             "unit": ex.get("unit") or "reps",
             "superset_group": ex.get("superset_group"),
+            "equipment": ex.get("equipment"),
         }
         sets = [s for s in ex["sets"] if s.get("completed")]
         if not sets:

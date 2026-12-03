@@ -8,7 +8,7 @@ const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props);
-  kids.forEach((c) => e.append(c));
+  kids.forEach((c) => { if (c != null) e.append(c); });
   return e;
 };
 const nowMs = () => Date.now();
@@ -21,7 +21,7 @@ const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart
 const norm = (t) => t.trim().toLowerCase();
 
 let cfg = { url: "", token: "", bodyweight_kg: null, height_cm: null, keyboard: false, ...load(K.cfg, {}) };
-let catalog = { exercises: [], previous: {}, templates: [], ...load(K.cat, {}) };
+let catalog = { exercises: [], previous: {}, last_equipment: {}, templates: [], ...load(K.cat, {}) };
 const DRAFT_MAX_AGE_H = 12; // au-delà, un brouillon n'est plus supposé en cours
 const MAX_WORK_MIN = 600; // identique au garde-fou de l'API (WorkoutIn)
 
@@ -67,6 +67,9 @@ function touch(end = true) {
 const libOf = (name) => catalog.exercises.find((e) => norm(e.name) === norm(name));
 const formulaOf = (ex) => ex.load_formula || libOf(ex.name)?.load_formula || "weight";
 const unitOf = (ex) => ex.unit || libOf(ex.name)?.unit || "reps";
+const estStatique = (ex) => unitOf(ex) === "sec"; // maintien : pas de tempo
+// Barre ou altères : exercices à charge seule (hors poids du corps) et non statiques.
+const proposeEquipement = (ex) => formulaOf(ex) === "weight" && unitOf(ex) === "reps";
 const bodyweight = () => cfg.bodyweight_kg || catalog.last_bodyweight_kg || null;
 
 function prevOf(name, idx, side = null) {
@@ -107,6 +110,7 @@ function renderStatus() {
 function addExercise(info) {
   if (!draft.exercises.some((e) => !e.block && norm(e.name) === norm(info.name))) {
     const ex = { ...info, sets: [blankSet(info.name)] };
+    if (proposeEquipement(ex)) ex.equipment = (catalog.last_equipment || {})[info.name] || "barbell";
     if (estUnilateral(info.name)) { ex.unilateral = true; ex.sets[0].side = "D"; }
     draft.exercises.push(ex);
     persist();
@@ -314,19 +318,25 @@ function tempoInput(ex, s, label) {
   return el("div", { className: "tempo-row" }, el("span", { className: "small", textContent: "Tempo" }), inp);
 }
 
-// Superset : lie l'exercice au suivant (même numéro de groupe) ou le délie.
-function supersetButton(ex, i) {
-  const next = draft.exercises[i + 1];
+// Superset : chaîne de n exercices voisins partageant un même numéro de groupe.
+// « Lier ↓ » rattache l'exercice suivant au groupe de celui-ci ; « SS n » retire cet exercice du groupe.
+function supersetButtons(ex, i) {
+  const next = draft.exercises[i + 1], btns = [];
   if (ex.superset_group) {
-    return el("button", { className: "t on", textContent: "SS " + ex.superset_group, title: "Retirer du superset",
-      onclick: () => { ex.superset_group = null; persist(); render(); } });
+    btns.push(el("button", { className: "t on", textContent: "SS " + ex.superset_group, title: "Retirer du superset",
+      onclick: () => { ex.superset_group = null; persist(); render(); } }));
   }
-  if (!next || next.block || ex.block) return null;
-  return el("button", { className: "t", textContent: "Lier ↓", title: "Enchaîner avec l'exercice suivant (superset)",
-    onclick: () => {
-      const g = next.superset_group || Math.max(0, ...draft.exercises.map((e) => e.superset_group || 0)) + 1;
-      ex.superset_group = g; next.superset_group = g; persist(); render();
-    } });
+  if (next && !next.block && !ex.block && !(ex.superset_group && next.superset_group === ex.superset_group)) {
+    btns.push(el("button", { className: "t", textContent: "Lier ↓", title: "Enchaîner avec l'exercice suivant (superset)",
+      onclick: () => {
+        const g = ex.superset_group || next.superset_group || Math.max(0, ...draft.exercises.map((e) => e.superset_group || 0)) + 1;
+        const ancien = next.superset_group;
+        // si le suivant appartenait déjà à un autre groupe, tout ce groupe rejoint celui-ci
+        if (ancien && ancien !== g) draft.exercises.forEach((e) => { if (e.superset_group === ancien) e.superset_group = g; });
+        ex.superset_group = g; next.superset_group = g; persist(); render();
+      } }));
+  }
+  return btns;
 }
 
 function exerciseCard(ex, i) {
@@ -340,9 +350,11 @@ function exerciseCard(ex, i) {
         ex.sets.forEach((s, k) => { s.side = ex.unilateral ? (k % 2 ? "G" : "D") : null; });
         persist(); render();
       } }),
-    el("button", { className: "t" + (ex.showTempo || ex.sets.some((x) => x.tempo) ? " on" : ""), textContent: "Tempo", title: "Saisir le tempo (4 chiffres, défaut 1010)",
+    proposeEquipement(ex) ? el("button", { className: "t on", textContent: ex.equipment === "dumbbell" ? "Altères" : "Barre", title: "Barre ou altères",
+      onclick: () => { ex.equipment = ex.equipment === "dumbbell" ? "barbell" : "dumbbell"; persist(); render(); } }) : null,
+    estStatique(ex) ? null : el("button", { className: "t" + (ex.showTempo || ex.sets.some((x) => x.tempo) ? " on" : ""), textContent: "Tempo", title: "Saisir le tempo (4 chiffres, défaut 1010)",
       onclick: () => { ex.showTempo = !ex.showTempo; persist(); render(); } }),
-    supersetButton(ex, i),
+    ...supersetButtons(ex, i),
     el("button", { className: "x", textContent: "Suppr", onclick: () => { if (confirm("Retirer " + ex.name + " ?")) { draft.exercises.splice(i, 1); persist(); render(); } } })));
   if (ex.superset_group) card.classList.add("ss");
   const uni = !!ex.unilateral;
@@ -372,7 +384,7 @@ function exerciseCard(ex, i) {
       numInput(s, "reps", unit === "sec" ? "decimal" : "numeric", `${ex.name} série ${label}`, unit),
       numInput(s, "rpe", "decimal", `${ex.name} série ${label}`, unit),
       el("button", { className: "ok" + (s.completed ? " on" : ""), textContent: "OK", "aria-label": "Valider la série", onclick: () => toggleDone(ex, s) })));
-    if (ex.showTempo || s.tempo) card.append(tempoInput(ex, s, label));
+    if (!estStatique(ex) && (ex.showTempo || s.tempo)) card.append(tempoInput(ex, s, label));
   });
   card.append(el("button", { className: "add", textContent: "+ Ajouter une série", onclick: () => {
     const last = ex.sets[ex.sets.length - 1];
@@ -613,11 +625,18 @@ setInterval(tick, 250);
 // ───────── Envoi ─────────
 function payloadFromDraft() {
   const wf = draft.worked_from, wt = draft.worked_to || wf;
-  // Un superset exige 2 exercices portant des séries validées : on renumérote les groupes valides (1, 2…).
-  const compte = new Map();
-  draft.exercises.forEach((e) => { if (e.superset_group && e.sets.some((s) => s.completed)) compte.set(e.superset_group, (compte.get(e.superset_group) || 0) + 1); });
+  // Un superset = suite d'exercices voisins (avec séries validées) de même groupe, au moins 2.
+  // Chaque suite reçoit son propre numéro (1, 2…) : délier un exercice au milieu scinde la chaîne.
   const groupes = new Map();
-  [...compte].filter(([, n]) => n >= 2).forEach(([g], k) => groupes.set(g, k + 1));
+  const gardes = draft.exercises.filter((e) => e.sets.some((s) => s.completed));
+  let k = 0;
+  for (let a = 0; a < gardes.length;) {
+    const g = gardes[a].superset_group;
+    let b = a + 1;
+    while (g && b < gardes.length && gardes[b].superset_group === g) b++;
+    if (g && b - a >= 2) { k++; for (let m = a; m < b; m++) groupes.set(gardes[m], k); }
+    a = b;
+  }
   return {
     client_uuid: draft.client_uuid, name: draft.name.trim() || "Séance", template_id: draft.template_id || null,
     bodyweight_kg: cfg.bodyweight_kg || catalog.last_bodyweight_kg || null,
@@ -627,12 +646,13 @@ function payloadFromDraft() {
       name: e.name, create: !!e.create,
       load_formula: e.create ? e.load_formula || "weight" : "weight", unit: e.create ? e.unit || "reps" : "reps",
       emom_interval_sec: e.block ? 60 : null,
-      superset_group: groupes.get(e.superset_group) || null,
+      superset_group: groupes.get(e) || null,
+      equipment: proposeEquipement(e) ? e.equipment || null : null,
       sets: [...sets].sort((a, b) => (a.minute || 0) - (b.minute || 0)).map((s) => ({
         set_type: s.set_type, weight_kg: s.weight_kg || 0, reps: s.reps || 0, rpe: s.rpe || null, completed: true,
         duration_s: s.duration_s ?? null, emom_minute: s.minute ?? null,
         side: e.unilateral ? s.side || null : null,
-        tempo: s.tempo || null,
+        tempo: estStatique(e) ? null : s.tempo || null,
       })),
     })),
   };

@@ -9,6 +9,7 @@ from src.services import workouts as w
 
 _TYPES = list(w.TYPES_SERIE)
 _COTES = ["–", "D", "G"]
+_COLONNES_EXO = ["Type", "Côté", "Kg", "Reps", "RPE", "Tempo", "Préc."]
 
 
 def _prec_txt(p: dict | None, unit: str) -> str:
@@ -117,6 +118,20 @@ def _carte_exo(el: dict, precedent: dict[str, list[dict]]) -> list[dict]:
     c_titre, c_prec, c_vide, c_sup = st.columns([4, 3, 3, 2])
     with c_titre:
         st.markdown(f"**{info['name']}**")
+    if w.propose_equipement(info):
+        choix = {"–": None, "Barre": "barbell", "Altères": "dumbbell"}
+        libelle = {v: k for k, v in choix.items()}[info.get("equipment")]
+        info["equipment"] = choix[
+            st.radio(
+                "Équipement",
+                list(choix),
+                index=list(choix).index(libelle),
+                horizontal=True,
+                key=f"wk_eq_{el['uid']}",
+                label_visibility="collapsed",
+            )
+        ]
+    colonnes = None if not w.est_statique(info) else [c for c in _COLONNES_EXO if c != "Tempo"]
     edited = st.data_editor(
         _df_exo(el, precedent),
         key=cle,
@@ -124,6 +139,7 @@ def _carte_exo(el: dict, precedent: dict[str, list[dict]]) -> list[dict]:
         hide_index=True,
         use_container_width=True,
         column_config=_config(info),
+        column_order=colonnes,
     )
     rows = _rows_depuis_df(edited, emom=False)
     if info.get("load_formula") == "bw_plus_weight":

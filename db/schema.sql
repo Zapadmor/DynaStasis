@@ -918,6 +918,7 @@ CREATE TABLE IF NOT EXISTS workout_session_exercises (
     exercise_id       INTEGER NOT NULL REFERENCES exercise_library(id),
     position          INTEGER NOT NULL,
     emom_interval_sec INTEGER,
+    equipment         TEXT,               -- 'barbell' ou 'dumbbell' (exercice à charge) ou NULL
     superset_group    INTEGER             -- exercices enchaînés : même numéro de groupe, NULL sinon
 );
 

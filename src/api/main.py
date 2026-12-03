@@ -74,6 +74,8 @@ def post_workout(workout: WorkoutIn) -> WorkoutOut:
             session_id, duplicate = workout_db.import_session(conn, payload)
     except workout_db.UnknownExerciseError as exc:
         raise HTTPException(422, f"Exercice(s) inconnu(s) : {', '.join(exc.names)}") from exc
+    except workout_db.ExerciceRefuseError as exc:
+        raise HTTPException(422, str(exc)) from exc
     with db_session() as conn:
         row = conn.execute(
             "SELECT duration_min, session_volume_kg FROM workout_sessions WHERE id = ?",
@@ -97,14 +99,18 @@ def history(limit: int = Query(20, ge=1, le=200)) -> list[dict]:
 @app.get("/api/exercises", dependencies=api_deps)
 def exercises() -> dict:
     with db_session() as conn:
+        lib = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT name, category, load_formula, unit, bw_fraction FROM exercise_library ORDER BY name"
+            )
+        ]
+        for e in lib:  # la PWA affiche barre/altères et masque le tempo d'après ces drapeaux
+            e["equipment_option"] = workout_db.propose_equipement(e["load_formula"], e["unit"])
         return {
-            "exercises": [
-                dict(r)
-                for r in conn.execute(
-                    "SELECT name, category, load_formula, unit, bw_fraction FROM exercise_library ORDER BY name"
-                )
-            ],
+            "exercises": lib,
             "previous": workout_db.last_sets_by_exercise(conn),
+            "last_equipment": workout_db.last_equipment(conn),
             "last_bodyweight_kg": workout_db.last_bodyweight(conn),
         }
 

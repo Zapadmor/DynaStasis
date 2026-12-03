@@ -42,6 +42,14 @@ class ExerciseIn(BaseModel):
     unit: Literal["reps", "sec"] = "reps"  # 'sec' : exercice statique, `reps` = secondes tenues
     emom_interval_sec: int | None = Field(None, ge=10, le=900)
     superset_group: int | None = Field(None, ge=1, le=40)  # exercices enchaînés : même numéro
+    equipment: Literal["barbell", "dumbbell"] | None = None  # barre ou altères (exercice à charge)
+
+    @model_validator(mode="after")
+    def _statique_sans_tempo(self):
+        """Exercice statique créé dans la séance : pas de tempo (les existants sont vérifiés en base)."""
+        if self.create and self.unit == "sec" and any(s.tempo for s in self.sets):
+            raise ValueError("pas de tempo sur un exercice statique")
+        return self
 
     @field_validator("name")
     @classmethod
