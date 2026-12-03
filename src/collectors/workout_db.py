@@ -261,7 +261,7 @@ def get_session_detail(session_id: int) -> dict:
 
         exercises = conn.execute(
             """
-            SELECT wse.id AS se_id, wse.position, wse.emom_interval_sec,
+            SELECT wse.id AS se_id, wse.position, wse.emom_interval_sec, wse.superset_group,
                    e.id AS exercise_id, e.name, e.load_formula, e.unit
             FROM workout_session_exercises wse
             JOIN exercise_library e ON e.id = wse.exercise_id
@@ -277,7 +277,7 @@ def get_session_detail(session_id: int) -> dict:
             sets = conn.execute(
                 """
                 SELECT set_index, set_type, weight_kg, reps, completed, load_kg, rpe,
-                       duration_s, emom_minute, side
+                       duration_s, emom_minute, side, tempo
                 FROM workout_session_sets
                 WHERE session_ex_id = ?
                 ORDER BY set_index
@@ -293,6 +293,7 @@ def get_session_detail(session_id: int) -> dict:
                     "load_formula": ex["load_formula"],
                     "unit": ex["unit"],
                     "emom_interval_sec": ex["emom_interval_sec"],
+                    "superset_group": ex["superset_group"],
                     "sets": [dict(s) for s in sets],
                 }
             )
@@ -381,10 +382,16 @@ def _ecrire_exercices(conn, session_id: int, payload: dict) -> float:
         se_id = conn.execute(
             """
             INSERT INTO workout_session_exercises
-                (session_id, exercise_id, position, emom_interval_sec)
-            VALUES (?, ?, ?, ?)
+                (session_id, exercise_id, position, emom_interval_sec, superset_group)
+            VALUES (?, ?, ?, ?, ?)
             """,
-            (session_id, exercise_id, position, ex.get("emom_interval_sec")),
+            (
+                session_id,
+                exercise_id,
+                position,
+                ex.get("emom_interval_sec"),
+                ex.get("superset_group"),
+            ),
         ).lastrowid
         for idx, s in enumerate(ex["sets"]):
             load = round(compute_load(s["weight_kg"], formula, bodyweight, bw_fraction), 2)
@@ -399,8 +406,8 @@ def _ecrire_exercices(conn, session_id: int, payload: dict) -> float:
                 """
                 INSERT INTO workout_session_sets
                     (session_ex_id, set_index, set_type, weight_kg, reps, completed, load_kg, rpe,
-                     duration_s, emom_minute, side)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                     duration_s, emom_minute, side, tempo)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     se_id,
@@ -414,6 +421,7 @@ def _ecrire_exercices(conn, session_id: int, payload: dict) -> float:
                     s.get("duration_s"),
                     s.get("emom_minute"),
                     s.get("side"),
+                    s.get("tempo"),
                 ),
             )
     return volume

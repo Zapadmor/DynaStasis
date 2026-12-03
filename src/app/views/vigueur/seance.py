@@ -48,6 +48,9 @@ def _config(info: dict) -> dict:
         "RPE": st.column_config.NumberColumn(
             "RPE", min_value=1.0, max_value=10.0, step=0.5, format="%g"
         ),
+        "Tempo": st.column_config.TextColumn(
+            "Tempo", max_chars=4, help="4 chiffres (ex. 3010) ; vide = 1010", width="small"
+        ),
         "Préc.": st.column_config.TextColumn("Préc.", disabled=True),
     }
 
@@ -63,6 +66,7 @@ def _rows_depuis_df(df: pd.DataFrame, *, emom: bool) -> list[dict]:
             "rpe": rec.get("RPE"),
             "minute": None,
             "duree_s": None,
+            "tempo": (str(rec.get("Tempo") or "").strip() or None),
         }
         if emom:
             row["minute"] = rec.get("Min")
@@ -82,11 +86,12 @@ def _df_exo(el: dict, precedent: dict[str, list[dict]]) -> pd.DataFrame:
             "Kg": r["kg"],
             "Reps": r["reps"],
             "RPE": r["rpe"],
+            "Tempo": r.get("tempo") or "",
             "Préc.": _prec_txt(prev[i] if i < len(prev) else None, unit),
         }
         for i, r in enumerate(el["rows"])
     ]
-    df = pd.DataFrame(data, columns=["Type", "Côté", "Kg", "Reps", "RPE", "Préc."])
+    df = pd.DataFrame(data, columns=["Type", "Côté", "Kg", "Reps", "RPE", "Tempo", "Préc."])
     return df.astype({"Kg": "float64", "Reps": "float64", "RPE": "float64"})
 
 

@@ -917,7 +917,8 @@ CREATE TABLE IF NOT EXISTS workout_session_exercises (
     session_id        INTEGER NOT NULL REFERENCES workout_sessions(id) ON DELETE CASCADE,
     exercise_id       INTEGER NOT NULL REFERENCES exercise_library(id),
     position          INTEGER NOT NULL,
-    emom_interval_sec INTEGER
+    emom_interval_sec INTEGER,
+    superset_group    INTEGER             -- exercices enchaînés : même numéro de groupe, NULL sinon
 );
 
 CREATE TABLE IF NOT EXISTS workout_session_sets (
@@ -933,6 +934,7 @@ CREATE TABLE IF NOT EXISTS workout_session_sets (
     rpe           REAL,
     duration_s    REAL,                -- EMOM : temps mis pour effectuer la série dans sa minute
     emom_minute   INTEGER,             -- EMOM : numéro de la minute dans le bloc
+    tempo         TEXT,                -- 4 chiffres (ex. 3010) ou NULL pour le défaut 1010
     side          TEXT                 -- série unilatérale : 'D' (droite) ou 'G' (gauche), NULL sinon
 );
 
