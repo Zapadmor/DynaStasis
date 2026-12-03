@@ -262,7 +262,7 @@ def get_session_detail(session_id: int) -> dict:
         exercises = conn.execute(
             """
             SELECT wse.id AS se_id, wse.position, wse.emom_interval_sec, wse.superset_group,
-                   e.id AS exercise_id, e.name, e.load_formula, e.unit
+                   wse.equipment, e.id AS exercise_id, e.name, e.load_formula, e.unit
             FROM workout_session_exercises wse
             JOIN exercise_library e ON e.id = wse.exercise_id
             WHERE wse.session_id = ?
@@ -294,6 +294,7 @@ def get_session_detail(session_id: int) -> dict:
                     "unit": ex["unit"],
                     "emom_interval_sec": ex["emom_interval_sec"],
                     "superset_group": ex["superset_group"],
+                    "equipment": ex["equipment"],
                     "sets": [dict(s) for s in sets],
                 }
             )
@@ -308,19 +309,54 @@ class UnknownExerciseError(ValueError):
         self.names = names
 
 
+class ExerciceRefuseError(ValueError):
+    """Option incompatible avec l'exercice (tempo sur un statique, barre ou altères sur le poids du corps)."""
+
+
+def propose_equipement(load_formula: str, unit: str) -> bool:
+    """Barre ou altères : exercices à charge seule (hors poids du corps) et non statiques."""
+    return load_formula == "weight" and unit == "reps"
+
+
 def _verifier_exercices(conn, payload: dict) -> None:
-    """Refuse un nom absent de la bibliothèque (insensible à la casse) sauf création explicite."""
-    inconnus = [
-        ex["name"]
-        for ex in payload["exercises"]
-        if not ex.get("create")
-        and conn.execute(
-            "SELECT 1 FROM exercise_library WHERE name = ? COLLATE NOCASE", (ex["name"],)
+    """Refuse un nom absent de la bibliothèque (insensible à la casse) sauf création explicite, puis
+    les options incompatibles avec l'exercice (tempo sur un statique, équipement hors exercice à charge)."""
+    inconnus = []
+    refuses = []
+    for ex in payload["exercises"]:
+        lib = conn.execute(
+            "SELECT load_formula, unit FROM exercise_library WHERE name = ? COLLATE NOCASE",
+            (ex["name"],),
         ).fetchone()
-        is None
-    ]
+        if lib is None:
+            if not ex.get("create"):
+                inconnus.append(ex["name"])
+                continue
+            formula, unit = ex.get("load_formula") or "weight", ex.get("unit") or "reps"
+        else:
+            formula, unit = lib[0], lib[1]
+        if unit == "sec" and any(s.get("tempo") for s in ex["sets"]):
+            refuses.append(f"{ex['name']} : pas de tempo sur un exercice statique")
+        if ex.get("equipment") and not propose_equipement(formula, unit):
+            refuses.append(f"{ex['name']} : barre/altères réservés aux exercices à charge")
     if inconnus:
         raise UnknownExerciseError(inconnus)
+    if refuses:
+        raise ExerciceRefuseError(" ; ".join(refuses))
+
+
+def last_equipment(conn) -> dict[str, str]:
+    """Dernier équipement renseigné de chaque exercice (préremplissage du choix barre/altères)."""
+    rows = conn.execute(
+        """
+        SELECT e.name, wse.equipment
+        FROM workout_session_exercises wse
+        JOIN exercise_library e ON e.id = wse.exercise_id
+        WHERE wse.id IN (SELECT MAX(id) FROM workout_session_exercises
+                         WHERE equipment IS NOT NULL GROUP BY exercise_id)
+        """
+    ).fetchall()
+    return {r[0]: r[1] for r in rows}
 
 
 def _entete(conn, payload: dict) -> dict:
@@ -382,8 +418,8 @@ def _ecrire_exercices(conn, session_id: int, payload: dict) -> float:
         se_id = conn.execute(
             """
             INSERT INTO workout_session_exercises
-                (session_id, exercise_id, position, emom_interval_sec, superset_group)
-            VALUES (?, ?, ?, ?, ?)
+                (session_id, exercise_id, position, emom_interval_sec, superset_group, equipment)
+            VALUES (?, ?, ?, ?, ?, ?)
             """,
             (
                 session_id,
@@ -391,6 +427,7 @@ def _ecrire_exercices(conn, session_id: int, payload: dict) -> float:
                 position,
                 ex.get("emom_interval_sec"),
                 ex.get("superset_group"),
+                ex.get("equipment"),
             ),
         ).lastrowid
         for idx, s in enumerate(ex["sets"]):

@@ -1,5 +1,5 @@
 // Cache du shell statique uniquement ; /api/* n'est jamais mis en cache.
-const CACHE = "seance-v8";
+const CACHE = "seance-v10";
 const SHELL = ["./", "index.html", "app.js", "manifest.json", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

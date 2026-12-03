@@ -739,3 +739,72 @@ def test_historique_detail_renvoie_superset_et_tempo(client, db):
     detail = workout_db.get_session_detail(sid)
     assert [e["superset_group"] for e in detail["exercises"]] == [1, 1, 1]
     assert detail["exercises"][0]["sets"][0]["tempo"] == "3010"
+
+
+def _exo(nom, formula="weight", unit="reps", **kw):
+    s = {"set_type": "N", "weight_kg": 20, "reps": 8, "completed": True}
+    s.update(kw.pop("set", {}))
+    return {"name": nom, "create": True, "load_formula": formula, "unit": unit, "sets": [s], **kw}
+
+
+def test_equipement_enregistre_et_relu(client, db):
+    from src.collectors import workout_db
+
+    p = _payload(client_uuid="uuid-equip-1", exercises=[_exo("Curl", equipment="dumbbell")])
+    sid = client.post("/api/workouts", json=p, headers=H).json()["id"]
+    assert workout_db.get_session_detail(sid)["exercises"][0]["equipment"] == "dumbbell"
+
+
+def test_equipement_refuse_sur_poids_du_corps_et_statique(client):
+    for nom, formula, unit in [("Traction", "bw_plus_weight", "reps"), ("Hold", "weight", "sec")]:
+        p = _payload(
+            client_uuid="uuid-equip-2", exercises=[_exo(nom, formula, unit, equipment="barbell")]
+        )
+        assert client.post("/api/workouts", json=p, headers=H).status_code == 422
+
+
+def test_equipement_invalide_refuse(client):
+    p = _payload(client_uuid="uuid-equip-3", exercises=[_exo("Curl", equipment="kettlebell")])
+    assert client.post("/api/workouts", json=p, headers=H).status_code == 422
+
+
+def test_tempo_refuse_sur_exercice_statique_cree(client):
+    p = _payload(
+        client_uuid="uuid-stat-1",
+        exercises=[_exo("Hang", "bw_plus_weight", "sec", set={"tempo": "3010"})],
+    )
+    assert client.post("/api/workouts", json=p, headers=H).status_code == 422
+
+
+def test_tempo_refuse_sur_exercice_statique_existant(client, conn):
+    conn.execute("INSERT INTO exercise_library (name, unit) VALUES ('Hold lib', 'sec')")
+    conn.commit()
+    ex = {
+        "name": "Hold lib",
+        "sets": [{"weight_kg": 0, "reps": 30, "completed": True, "tempo": "3010"}],
+    }
+    r = client.post(
+        "/api/workouts", json=_payload(client_uuid="uuid-stat-2", exercises=[ex]), headers=H
+    )
+    assert r.status_code == 422 and "statique" in r.json()["detail"]
+    ex["sets"][0].pop("tempo")
+    r = client.post(
+        "/api/workouts", json=_payload(client_uuid="uuid-stat-3", exercises=[ex]), headers=H
+    )
+    assert r.status_code == 200
+
+
+def test_catalogue_expose_option_equipement_et_dernier_equipement(client, conn):
+    p = _payload(
+        client_uuid="uuid-cat-1",
+        exercises=[
+            _exo("Curl", equipment="dumbbell"),
+            _exo("Traction", "bw_plus_weight"),
+            _exo("Hang", "weight", "sec"),
+        ],
+    )
+    assert client.post("/api/workouts", json=p, headers=H).status_code == 200
+    cat = client.get("/api/exercises", headers=H).json()
+    opt = {e["name"]: e["equipment_option"] for e in cat["exercises"]}
+    assert opt["Curl"] is True and opt["Traction"] is False and opt["Hang"] is False
+    assert cat["last_equipment"] == {"Curl": "dumbbell"}

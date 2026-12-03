@@ -233,3 +233,34 @@ def test_migration_015_ajoute_superset_et_tempo_sur_base_en_version_14(db):
     assert _version(db) == connection.latest_version() >= 15
     assert "superset_group" in _columns(db, "workout_session_exercises")
     assert "tempo" in _columns(db, "workout_session_sets")
+
+
+def test_migration_016_fusionne_wrist_curl_et_porte_l_equipement(db):
+    with sqlite3.connect(db) as conn:
+        conn.execute("ALTER TABLE workout_session_exercises DROP COLUMN equipment")
+        conn.execute("PRAGMA user_version = 15")
+        conn.execute(
+            "INSERT INTO exercise_library (id, name) VALUES (9001, 'Wrist curl (barbell)')"
+        )
+        conn.execute(
+            "INSERT INTO exercise_library (id, name) VALUES (9002, 'Wrist curl (dumbell)')"
+        )
+        conn.execute(
+            "INSERT INTO workout_sessions (id, date_entry, name) VALUES (9001, '2026-01-01', 's')"
+        )
+        for i, ex in enumerate((9001, 9002), start=1):
+            conn.execute(
+                "INSERT INTO workout_session_exercises (session_id, exercise_id, position) VALUES (9001, ?, ?)",
+                (ex, i),
+            )
+    connection.init_db()
+    assert _version(db) == connection.latest_version() >= 16
+    with sqlite3.connect(db) as conn:
+        noms = [
+            r[0] for r in conn.execute("SELECT name FROM exercise_library WHERE id IN (9001, 9002)")
+        ]
+        assert noms == ["Wrist curl"]
+        rows = conn.execute(
+            "SELECT exercise_id, equipment FROM workout_session_exercises WHERE session_id = 9001 ORDER BY position"
+        ).fetchall()
+    assert rows == [(9001, "barbell"), (9001, "dumbbell")]
