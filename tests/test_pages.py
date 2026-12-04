@@ -199,3 +199,24 @@ def test_log_workouts_nouvel_exercice_et_emom(demo_db):
             c.execute("SELECT COUNT(*) FROM exercise_library WHERE name = 'Planche'").fetchone()[0]
             == 0
         )
+
+
+def test_forge_taches_hors_jalons_gerees_dans_sb(demo_db):
+    """Seuls les objectifs à jalons (Vigueur, objectif pro) gardent des tâches cochables ;
+    les autres renvoient vers second-brain, et les tâches de projet ne sont plus modifiables."""
+    import sqlite3
+
+    from src.services import objectifs as objectifs_service
+
+    at = AppTest.from_function(_app, args=("forge",), default_timeout=60).run()
+    assert not at.exception
+    jalons = objectifs_service.objectifs_jalons()
+    assert len(jalons) == 2  # démo : objectif du macro-cycle + objectif pro
+    with sqlite3.connect(demo_db) as c:
+        objectif_de = dict(c.execute("SELECT id, objectif_id FROM taches"))
+    cases = [c for c in at.checkbox if str(c.key).startswith("tache_")]
+    assert cases, "la démo doit afficher des jalons cochables"
+    assert {objectif_de[int(str(c.key).removeprefix("tache_"))] for c in cases} <= jalons
+    assert sum("sb tasks" in c.value for c in at.caption) >= 4  # 3 objectifs hors jalons + 1 projet
+    projet = [c for c in at.checkbox if str(c.key).startswith("projet_tache_")]
+    assert projet and all(c.disabled for c in projet)

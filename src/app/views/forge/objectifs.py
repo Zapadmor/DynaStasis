@@ -26,6 +26,15 @@ _PRIORITE_COLORS = {1: PALETTE["tiger"], 2: PALETTE["amber"], 3: PALETTE["sky_bl
 # ─────────────────────────────────────────────────────────────────────────────
 
 
+def _taches_dans_sb(obj: dict, faites: int, total: int) -> None:
+    """Tâches d'action gérées dans second-brain : DynaStasis n'en garde que l'historique figé.
+    Les objectifs à jalons (Vigueur, objectif pro) restent éditables ici."""
+    st.caption(
+        f"Tâches gérées dans second-brain : `sb tasks`, projet « {obj['titre']} ». "
+        f"Historique DynaStasis figé : {faites} / {total} tâches faites."
+    )
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # ONGLET OBJECTIFS
 # ─────────────────────────────────────────────────────────────────────────────
@@ -86,6 +95,7 @@ def _tab_objectifs() -> None:
         st.info("Aucun objectif actif. Créez-en un ci-dessus.")
         return
 
+    jalons = objectifs_service.objectifs_jalons()
     for obj in objectifs:
         taches = objectifs_service.charger_taches(obj["id"])
         done_count = sum(1 for t in taches if t["statut"] == "fait")
@@ -118,6 +128,11 @@ def _tab_objectifs() -> None:
             if st.button("✕", key=f"del_obj_{obj['id']}", help="Archiver cet objectif"):
                 objectifs_service.archiver_objectif(obj["id"])
                 st.rerun()
+
+        if obj["id"] not in jalons:
+            _taches_dans_sb(obj, done_count, total_count)
+            st.markdown("---")
+            continue
 
         # ── Barre de progression ──────────────────────────────────────────────
         progress_text = (

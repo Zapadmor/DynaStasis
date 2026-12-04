@@ -4,10 +4,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pas
 
 ## Non publié
 
-### Retiré
-- Passage de relais entre deux machines (Syncthing) : `scripts/handoff.py`, `stop_peer.sh`, `handle_bascule_request.sh`, unités `dynastasie-handoff` et `dynastasie-bascule`, bouton « Basculer ici » (Système → Synchronisation). DynaStasis tourne désormais sur un seul hôte, joint par SSH depuis les autres postes (voir `docs/installation.md`, « Accès à distance »). `uninstall.sh` désactive encore les anciennes unités si elles sont présentes, et retire aussi `dynastasie-logos`.
-
 ### Ajouté
+- `scripts/migrer_taches_sb.py` (à lancer une seule fois) : il sauvegarde `taches`, `objectifs`, `projets`, `projet_phases` et `projet_taches` en CSV et JSON, puis crée dans `sb` les tâches `todo` hors jalons et les tâches de projet ouvertes. Par défaut il tourne à blanc ; `--apply` écrit `correspondance.csv`. La base DynaStasis n'est ouverte qu'en lecture.
 - Exercices masqués (migration 019, `exercise_library.masque`) : gardés en bibliothèque pour l'historique et les calculs, absents des listes de choix de la PWA et de la saisie Streamlit. Créer un exercice portant le nom d'un exercice masqué le reprend au lieu de le refuser. Coût local de la force : un exercice absent de la bibliothèque n'écarte plus ses séries (valeurs par défaut, séance marquée `exercice_inconnu`, avertissement de `python main.py charge`) ; `version_algo` passe à `force-2`.
 - Migration 018 : `focus_sessions` alignée sur `schema.sql` (défaut de `source` à `local_cli`, l'ancien `local` étant refusé par le CHECK ; `created_at` en heure locale ; ordre des colonnes). Reconstruction de la table en Python, avec vérification du nombre de lignes avant suppression de l'ancienne.
 - Stress physiologique calculé localement, **en parallèle** d'Intervals.icu (rien ne bascule) : `python main.py charge` et la synchro Intervals remplissent `charge_locale` (HRSS par activité, flux FC de l'API) et `charge_force_locale` (coût des séances de force, migration 017). Vigueur → Charge & Récupération → « Calcul local (expérimental) » : CTL/ATL local contre Intervals, axe force, readiness (deux axes + HRV). Règle du CTL d'Intervals reproduite ; RIR par défaut des séries de force sans RPE passé de 3 à 2. Voir `docs/charge-endurance.md` §8 et `docs/charge-force.md` §7.
@@ -32,6 +30,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pas
 - Couches `src/repositories/` (SQL) et `src/services/` (règles métier), avec leurs tests (+60 tests, couverture 64 %).
 
 ### Modifié
+- Les tâches d'action sont désormais gérées dans second-brain (`sb`). Dans Forge → Objectifs, seuls les objectifs à jalons, c'est-à-dire le macro-cycle Vigueur (`vigueur.macro_cycle_objectif`) et l'objectif pro de l'audit (`forge.objectif_pro_titre`), gardent des tâches cochables. Les autres objectifs affichent leur historique figé et renvoient vers `sb tasks`. Les tâches de projet ne se cochent ni ne s'ajoutent plus. La règle commune vit dans `objectifs_service.objectifs_jalons()`.
 - `scripts/sync_conteneur.sh` : le conteneur synchronise sans `logos` (`sync --skip`, ou `DYNASTASIS_SYNC_SKIP`), `logos` tourne sur l'hôte où l'ADB retrouve le téléphone par mDNS ; `SAMSUNG_ADB_MDNS=1` remplace l'IP fixe.
 - Les vues `resonance`, `vigueur` et `forge` sont découpées en paquets (un module par onglet) ; le SQL et les calculs en sortent. Aucun changement visuel.
 - `python main.py sync` ignore les sources des piliers désactivés dans `[piliers] actifs`.
@@ -50,6 +49,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pas
 - Petits graphiques 7 j de Vigueur : étiquettes « jj/mm » en axe catégoriel (elles s'affichaient « Mar 2010 »).
 
 ### Supprimé
+- Passage de relais entre deux machines (Syncthing) : `scripts/handoff.py`, `stop_peer.sh`, `handle_bascule_request.sh`, unités `dynastasie-handoff` et `dynastasie-bascule`, bouton « Basculer ici » (Système → Synchronisation). DynaStasis tourne désormais sur un seul hôte, joint par SSH depuis les autres postes (voir `docs/installation.md`, « Accès à distance »). `uninstall.sh` désactive encore les anciennes unités si elles sont présentes, et retire aussi `dynastasie-logos`.
 - Widget audio externe de la barre latérale (réactivable via `[interface] widget_url`).
 
 ## Avant la mise en public
