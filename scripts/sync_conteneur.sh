@@ -5,10 +5,8 @@
 #     découverte mDNS (téléphone retrouvé sur n'importe quel réseau) n'atteint pas un conteneur
 #     en réseau pont. La base est la même (dossier db/ monté dans le conteneur).
 # Conteneur arrêté ou Docker indisponible : on journalise et on continue, le timer réessaiera.
-# GARDE « UN SEUL ÉCRIVAIN » : l'étape hôte (logos) écrit aussi dans la base (init_db, migrations).
-# Sur un PC dont le conteneur est arrêté (l'autre est l'écrivain actif, ou la bascule n'est pas
-# validée), elle est ignorée : sinon ce PC modifie db/ au réveil/démarrage (timer Persistent),
-# avant la fin de la synchro Syncthing, et provoque conflits et corruption.
+# GARDE : l'étape hôte (logos) écrit aussi dans la base (init_db, migrations). Conteneur arrêté
+# = base volontairement au repos (maintenance, script lancé base arrêtée) : elle est ignorée.
 # Le code de retour vaut 1 si l'une des deux étapes a échoué.
 set -u
 
@@ -28,7 +26,7 @@ else
 fi
 
 if [ "$ACTIF" != "1" ]; then
-    echo "ce PC n'est pas l'écrivain actif (conteneur $CONTENEUR arrêté) : source logos ignorée"
+    echo "conteneur $CONTENEUR arrêté (base au repos) : source logos ignorée"
 elif [ -x "$PYTHON_HOTE" ]; then
     (cd "$ROOT" && "$PYTHON_HOTE" main.py sync --only logos) || rc=1
 else

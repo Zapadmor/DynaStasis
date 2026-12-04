@@ -90,7 +90,7 @@ Une page web installable (`src/api/static/`) servie par l'API FastAPI (`src/api/
 4. **Sur le téléphone** (Tailscale actif) : ouvrez `http://100.x.y.z:8000` dans Chrome, déroulez *Réglages*, laissez l'URL vide (la page utilise sa propre adresse) et collez le jeton.
 5. **Installation** : menu ⋮ de Chrome → « Ajouter à l'écran d'accueil ». En HTTP simple, Chrome crée un raccourci ; le mode « application installée » et le cache hors ligne de la page exigent HTTPS. Pour l'obtenir : `tailscale serve --bg 8000` (HTTPS activé dans la console d'administration Tailscale), puis ouvrez l'adresse `https://<machine>.<tailnet>.ts.net`. Ce point n'a pas été vérifié sur un téléphone précis.
 
-**Un seul écrivain.** Si deux PC partagent `db/` via Syncthing, l'API ne doit tourner que sur le PC dont la base est active : `docker compose stop api` sur l'autre. L'URL du téléphone doit viser ce PC.
+**Un seul hôte.** La base vit sur une seule machine, qui fait tourner `streamlit` et `api`. Ne la partagez pas entre PC par un outil de synchronisation de fichiers (Syncthing, Dropbox…) : deux écrivains SQLite corrompent la base. Depuis un autre poste, passez par SSH (voir « Accès à distance »).
 
 **Templates et exercices.** Au démarrage d'une séance vide, la page propose tes templates (`workout_templates`) : un toucher pré-remplit les exercices et leurs séries prévues. Les exercices s'ajoutent depuis la bibliothèque (liste filtrable) ; un nom absent de la bibliothèque (comparaison insensible à la casse) est **refusé par le serveur** (422), sauf création explicite via « Créer le nouvel exercice », pour qu'une faute de frappe ne crée plus de doublon. Un exercice de template dont la ligne de bibliothèque a disparu est ignoré. Les templates se modifient dans Streamlit, pas depuis la page.
 
@@ -139,6 +139,16 @@ systemctl list-timers 'dynastasie-*'
 ### Bouton « Sync Écran » depuis le conteneur
 
 En conteneur (réseau pont), le téléphone n'est pas joignable (mDNS absent, `No route to host`). Le bouton *Système → Sync Écran* dépose donc une demande dans `data/logos_request.json` ; le watcher `dynastasie-logos.path` (installé par `install.sh`) lance `main.py sync --only logos` sur l'hôte et écrit `data/logos_result.json`, que l'interface relit. Activer le débogage sans fil du téléphone (jumelage déjà fait une fois), puis cliquer. Si l'interface répond « Pas de réponse du service de synchro côté hôte », relancer `install.sh` et vérifier `systemctl status dynastasie-logos.path` ; les détails sont dans `journalctl -u dynastasie-logos`. Hors conteneur, le bouton lance la synchro en sous-processus avec délai.
+
+## Accès à distance
+
+DynaStasis tourne sur une seule machine (l'hôte). Depuis un autre poste, ouvrez un tunnel SSH vers l'interface :
+
+```bash
+ssh -N -L 8501:localhost:8501 utilisateur@hote    # puis http://localhost:8501 sur le poste distant
+```
+
+Le tunnel ne publie aucun port : seul SSH doit être joignable sur l'hôte. Pour y accéder hors du réseau local, passez par un VPN (Tailscale, WireGuard…) plutôt que d'exposer SSH sur Internet. Un chrono focus est écrit en base dès son démarrage : une coupure du tunnel ne le perd pas, il suffit de rouvrir l'interface pour l'arrêter.
 
 ## Dépannage
 

@@ -4,6 +4,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pas
 
 ## Non publié
 
+### Retiré
+- Passage de relais entre deux machines (Syncthing) : `scripts/handoff.py`, `stop_peer.sh`, `handle_bascule_request.sh`, unités `dynastasie-handoff` et `dynastasie-bascule`, bouton « Basculer ici » (Système → Synchronisation). DynaStasis tourne désormais sur un seul hôte, joint par SSH depuis les autres postes (voir `docs/installation.md`, « Accès à distance »). `uninstall.sh` désactive encore les anciennes unités si elles sont présentes, et retire aussi `dynastasie-logos`.
+
 ### Ajouté
 - Exercices masqués (migration 019, `exercise_library.masque`) : gardés en bibliothèque pour l'historique et les calculs, absents des listes de choix de la PWA et de la saisie Streamlit. Créer un exercice portant le nom d'un exercice masqué le reprend au lieu de le refuser. Coût local de la force : un exercice absent de la bibliothèque n'écarte plus ses séries (valeurs par défaut, séance marquée `exercice_inconnu`, avertissement de `python main.py charge`) ; `version_algo` passe à `force-2`.
 - Migration 018 : `focus_sessions` alignée sur `schema.sql` (défaut de `source` à `local_cli`, l'ancien `local` étant refusé par le CHECK ; `created_at` en heure locale ; ordre des colonnes). Reconstruction de la table en Python, avec vérification du nombre de lignes avant suppression de l'ancienne.

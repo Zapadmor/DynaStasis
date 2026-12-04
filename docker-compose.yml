@@ -64,7 +64,6 @@ services:
   # ── API de saisie mobile (PWA séance) — port 8000 ─────────────────────────
   # Même image et même base que streamlit. Jeton obligatoire : DYNASTASIS_API_TOKEN
   # dans secrets.env. Ne démarre que sur une base déjà migrée (lancer streamlit d'abord).
-  # Règle « un seul écrivain » (Syncthing) : n'activer que sur le PC dont la base est active.
   api:
     build:
       context: .
