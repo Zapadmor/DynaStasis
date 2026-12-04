@@ -13,10 +13,6 @@ from src.services import projets
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-def _on_toggle_projet_tache(tache_id: int, key: str) -> None:
-    projets.set_tache(tache_id, bool(st.session_state[key]))
-
-
 def _badge(texte: str, color: str) -> None:
     st.markdown(
         f'<span style="background:{color};color:{_contrast_text(color)};padding:3px 12px;'
@@ -47,13 +43,9 @@ def _render_projet(p: dict) -> None:
             st.caption(f"Objectif : {phase['objectif']}")
         for t in phase["taches"]:
             key = f"projet_tache_{t['id']}"
-            st.checkbox(
-                t["libelle"],
-                value=bool(t["fait"]),
-                key=key,
-                on_change=_on_toggle_projet_tache,
-                args=(t["id"], key),
-            )
+            st.checkbox(t["libelle"], value=bool(t["fait"]), key=key, disabled=True)
+        if phase["taches"]:
+            st.caption(f"Tâches gérées dans second-brain : `sb tasks`, projet « {p['titre']} ».")
         if phase["prochaine_etape"]:
             st.info(f"Prochaine étape : {phase['prochaine_etape']}")
         for note_title, note_body in phase["notes"]:
@@ -112,18 +104,6 @@ def _projets_gestion() -> None:
                     etape.strip() or None,
                 )
                 st.rerun()
-
-        phases = projets.phases_gerables()
-        if phases:
-            with st.form("projet_tache", clear_on_submit=True):
-                st.markdown("**Nouvelle tâche**")
-                phase = st.selectbox(
-                    "Phase", phases, format_func=lambda x: f"{x['projet']} — {x['phase']}"
-                )
-                libelle = st.text_input("Libellé de la tâche")
-                if st.form_submit_button("Ajouter la tâche") and libelle.strip():
-                    projets.ajouter_tache(phase["id"], libelle.strip())
-                    st.rerun()
 
         with st.form("projet_statut"):
             st.markdown("**Changer le statut d'un projet**")

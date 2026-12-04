@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from src.core.profile import get_profile
 from src.database.connection import db_session
 from src.repositories import objectifs as repo
+from src.repositories import semaines as repo_semaines
 
 
 def charger_objectifs() -> tuple[list[dict], str | None]:
@@ -13,6 +15,23 @@ def charger_objectifs() -> tuple[list[dict], str | None]:
             return repo.actifs(conn), None
     except Exception as e:
         return [], str(e)
+
+
+def objectifs_jalons() -> set[int]:
+    """Objectifs dont les tâches sont des jalons suivis par DynaStasis : macro-cycle Vigueur
+    (`vigueur.macro_cycle_objectif`) et objectif pro de l'audit (`forge.objectif_pro_titre`).
+    Leurs tâches restent gérées ici ; celles des autres objectifs le sont dans second-brain."""
+    ids: set[int] = set()
+    vigueur = get_profile("vigueur.macro_cycle_objectif")
+    if vigueur is not None:
+        ids.add(int(vigueur))
+    titre_pro = get_profile("forge.objectif_pro_titre", "")
+    if titre_pro:
+        with db_session() as conn:
+            pro = repo_semaines.objectif_actif_id(conn, titre_pro)
+        if pro is not None:
+            ids.add(pro)
+    return ids
 
 
 def charger_taches(objectif_id: int) -> list[dict]:
