@@ -220,3 +220,48 @@ def test_forge_taches_hors_jalons_gerees_dans_sb(demo_db):
     assert sum("sb tasks" in c.value for c in at.caption) >= 4  # 3 objectifs hors jalons + 1 projet
     projet = [c for c in at.checkbox if str(c.key).startswith("projet_tache_")]
     assert projet and all(c.disabled for c in projet)
+
+
+def test_log_workouts_lier_trois_exercices_en_superset_avec_equipement(demo_db):
+    import sqlite3
+
+    def info(nom, **kw):
+        return {"name": nom, "create": True, "load_formula": "bw_plus_weight", "unit": "reps", **kw}
+
+    def exo(uid, i):
+        ligne = {"type": "N", "side": None, "kg": 0.0, "reps": 8.0, "rpe": None, "minute": None,
+                 "duree_s": None, "tempo": "3010"}  # fmt: skip
+        return {"uid": uid, "ver": 0, "kind": "exo", "info": i, "rows": [ligne]}
+
+    at = AppTest.from_function(_app_vigueur, default_timeout=60).run()
+    etat = at.session_state["wk"]
+    etat["uid"] = 4
+    etat["elements"] = [
+        exo(1, info("ZZ Tirage")), exo(2, info("ZZ Pompes")), exo(3, info("ZZ Dips")),
+        exo(4, info("ZZ Curl", load_formula="weight", equipment="barbell")),
+    ]  # fmt: skip
+    at.run()
+    assert not at.exception
+    assert [b for b in at.button if b.key == "wk_lier_4"] == []  # dernier exercice : rien à lier
+    at.button(key="wk_lier_1").click().run()
+    at.button(key="wk_lier_2").click().run()  # 2 est déjà dans le groupe : « Lier ↓ » reste proposé
+    assert not at.exception
+    assert [e["info"].get("superset_group") for e in at.session_state["wk"]["elements"]] == [
+        1,
+        1,
+        1,
+        None,
+    ]
+    at.button(key="wk_save").click().run()
+    assert not at.exception and not at.error, [e.value for e in at.error]
+    with sqlite3.connect(demo_db) as c:
+        rows = c.execute(
+            "SELECT l.name, e.superset_group, e.equipment FROM workout_session_exercises e "
+            "JOIN exercise_library l ON l.id = e.exercise_id WHERE l.name LIKE 'ZZ %' ORDER BY e.position"
+        ).fetchall()
+    assert rows == [
+        ("ZZ Tirage", 1, None),
+        ("ZZ Pompes", 1, None),
+        ("ZZ Dips", 1, None),
+        ("ZZ Curl", None, "barbell"),
+    ]
