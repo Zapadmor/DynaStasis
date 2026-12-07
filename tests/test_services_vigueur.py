@@ -98,3 +98,91 @@ def test_jalons_tries_par_echeance_dans_la_phase():
 def test_sans_phase_tout_est_dans_autres():
     groupes, autres = vigueur.grouper_jalons([], [_t(1, "2026-12-20")])
     assert groupes == [] and [t["id"] for t in autres] == [1]
+
+
+def _ex(nom, groupe):
+    return {"name": nom, "superset_group": groupe}
+
+
+def test_renumeroter_supersets_garde_les_suites_d_au_moins_deux():
+    from src.services import workouts as w
+
+    exos = [_ex("A", 3), _ex("B", 3), _ex("C", 3), _ex("D", None), _ex("E", 7), _ex("F", 7)]
+    w.renumeroter_supersets(exos)
+    assert [e["superset_group"] for e in exos] == [1, 1, 1, None, 2, 2]
+
+
+def test_renumeroter_supersets_coupe_une_chaine_et_ecarte_l_isole():
+    from src.services import workouts as w
+
+    exos = [_ex("A", 1), _ex("B", None), _ex("C", 1), _ex("D", 1), _ex("E", 2)]
+    w.renumeroter_supersets(exos)
+    assert [e["superset_group"] for e in exos] == [None, None, 1, 1, None]
+
+
+def test_construire_payload_supersets_equipement_et_tempo():
+    from datetime import datetime
+
+    from src.services import workouts as w
+
+    def ligne(**kw):
+        return {"type": "N", "side": "D", "kg": 20.0, "reps": 8.0, "rpe": None, **kw}
+
+    elements = [
+        {
+            "kind": "exo",
+            "info": {
+                "name": "Pull Up",
+                "load_formula": "bw_plus_weight",
+                "unit": "reps",
+                "superset_group": 4,
+            },
+            "rows": [ligne(tempo="3010")],
+        },
+        {
+            "kind": "exo",
+            "info": {
+                "name": "Dips",
+                "load_formula": "bw_plus_weight",
+                "unit": "reps",
+                "superset_group": 4,
+            },
+            "rows": [ligne(tempo="3010")],
+        },
+        {
+            "kind": "exo",
+            "info": {"name": "Hanging", "load_formula": "bw_plus_weight", "unit": "sec"},
+            "rows": [ligne(tempo="3010")],
+        },
+        {
+            "kind": "exo",
+            "info": {
+                "name": "Curl",
+                "load_formula": "weight",
+                "unit": "reps",
+                "equipment": "barbell",
+            },
+            "rows": [ligne()],
+        },
+        {
+            "kind": "exo",
+            "info": {
+                "name": "Bench",
+                "load_formula": "weight",
+                "unit": "reps",
+                "equipment": "dumbbell",
+            },
+            "rows": [ligne()],
+        },
+    ]
+    p = w.construire_payload(
+        name="s", debut=datetime(2026, 12, 7, 18), duree_min=None, poids_kg=None,
+        template_id=None, note=None, elements=elements, client_uuid="uuid-test-0001",
+    )  # fmt: skip
+    ex = {e["name"]: e for e in p["exercises"]}
+    assert ex["Pull Up"]["superset_group"] == ex["Dips"]["superset_group"] == 1
+    assert ex["Pull Up"]["sets"][0]["tempo"] == "3010"
+    assert ex["Hanging"]["sets"][0]["tempo"] is None  # statique : pas de tempo
+    assert ex["Curl"]["equipment"] == "barbell" and ex["Curl"]["sets"][0]["side"] is None
+    assert ex["Bench"]["equipment"] == "dumbbell" and ex["Bench"]["sets"][0]["side"] == "D"
+    assert ex["Pull Up"]["equipment"] is None  # poids du corps : pas de choix d'équipement

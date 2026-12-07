@@ -112,7 +112,48 @@ def _df_emom(el: dict, precedent: dict[str, list[dict]]) -> pd.DataFrame:
     return df.astype({"Kg": "float64", "Reps": "float64", "RPE": "float64", "Temps (s)": "float64"})
 
 
-def _carte_exo(el: dict, precedent: dict[str, list[dict]]) -> list[dict]:
+def _superset(el: dict, suivant: dict | None, elements: list[dict]) -> None:
+    """Chaîne de n exercices voisins de même groupe : « Lier ↓ » rattache le suivant, « SS n » délie."""
+    info = el["info"]
+    groupe = info.get("superset_group")
+    peut_lier = (
+        suivant is not None
+        and suivant["kind"] == "exo"
+        and not (groupe and suivant["info"].get("superset_group") == groupe)
+    )
+    if not groupe and not peut_lier:
+        return
+    c_ss, c_lier, _ = st.columns([1, 1, 6])
+    if groupe:
+        with c_ss:
+            if st.button(f"SS {groupe}", key=f"wk_ss_{el['uid']}", help="Retirer du superset"):
+                info["superset_group"] = None
+                st.rerun()
+    if peut_lier:
+        with c_lier:
+            if st.button(
+                "Lier ↓", key=f"wk_lier_{el['uid']}", help="Enchaîner avec l'exercice suivant"
+            ):
+                autre = suivant["info"]
+                existants = [
+                    e["info"].get("superset_group") or 0 for e in elements if e["kind"] == "exo"
+                ]
+                g = groupe or autre.get("superset_group") or max(existants) + 1
+                ancien = autre.get("superset_group")
+                if ancien and ancien != g:  # le groupe du suivant rejoint celui-ci
+                    for e in elements:
+                        if e["kind"] == "exo" and e["info"].get("superset_group") == ancien:
+                            e["info"]["superset_group"] = g
+                info["superset_group"] = autre["superset_group"] = g
+                st.rerun()
+
+
+def _carte_exo(
+    el: dict,
+    precedent: dict[str, list[dict]],
+    suivant: dict | None = None,
+    elements: list[dict] | None = None,
+) -> list[dict]:
     info = el["info"]
     cle = f"wk_ed_{el['uid']}_{el['ver']}"
     c_titre, c_prec, c_vide, c_sup = st.columns([4, 3, 3, 2])
@@ -131,6 +172,7 @@ def _carte_exo(el: dict, precedent: dict[str, list[dict]]) -> list[dict]:
                 label_visibility="collapsed",
             )
         ]
+    _superset(el, suivant, elements or [])
     masquees = set()
     if w.est_statique(info):
         masquees.add("Tempo")
@@ -222,8 +264,13 @@ def _actions(el: dict, rows: list[dict], precedent: dict, cols: tuple) -> list[d
 def rendre_elements(elements: list[dict], precedent: dict[str, list[dict]]) -> list[dict]:
     """Affiche les cartes ; retourne les éléments avec leurs lignes telles qu'éditées à l'écran."""
     resultat = []
-    for el in list(elements):
+    for i, el in enumerate(list(elements)):
+        suivant = elements[i + 1] if i + 1 < len(elements) else None
         with st.container(border=True):
-            rows = _carte_exo(el, precedent) if el["kind"] == "exo" else _carte_emom(el, precedent)
+            rows = (
+                _carte_exo(el, precedent, suivant, elements)
+                if el["kind"] == "exo"
+                else _carte_emom(el, precedent)
+            )
         resultat.append({**el, "rows": rows})
     return resultat

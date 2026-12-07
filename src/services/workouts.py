@@ -144,6 +144,27 @@ def _exercice(info: dict, sets: list[dict], emom: bool) -> dict:
     }
 
 
+def renumeroter_supersets(exercices: list[dict]) -> None:
+    """Un superset = suite d'exercices voisins de même groupe, au moins deux (même règle que la PWA).
+
+    Chaque suite reçoit son propre numéro (1, 2…) ; un exercice isolé ou une chaîne coupée perd son groupe."""
+    suivant = 0
+    i = 0
+    while i < len(exercices):
+        g = exercices[i].get("superset_group")
+        j = i + 1
+        while g and j < len(exercices) and exercices[j].get("superset_group") == g:
+            j += 1
+        if g and j - i >= 2:
+            suivant += 1
+            for ex in exercices[i:j]:
+                ex["superset_group"] = suivant
+        else:
+            for ex in exercices[i:j]:
+                ex["superset_group"] = None
+        i = j
+
+
 def construire_payload(
     *,
     name: str,
@@ -180,6 +201,7 @@ def construire_payload(
                 )
                 if sets:
                     exercices.append(_exercice(info, sets, emom=True))
+    renumeroter_supersets(exercices)
     payload = {
         "client_uuid": client_uuid,
         "name": name.strip() or "Séance",

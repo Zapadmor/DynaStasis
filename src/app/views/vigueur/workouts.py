@@ -81,6 +81,17 @@ def _catalogue(exercices: list[dict], etat: dict) -> dict[str, dict]:
     return cat
 
 
+def _nouvelle_info(info: dict) -> dict:
+    """Copie d'un exercice du catalogue pour une carte de séance : barre ou altères prérempli avec le
+    dernier choix de l'exercice (barre à défaut), seulement pour un exercice à charge non statique."""
+    neuve = {k: info[k] for k in ("name", "create", "load_formula", "unit")}
+    if w.propose_equipement(neuve):
+        with db_session() as conn:
+            dernier = workout_db.last_equipment(conn)
+        neuve["equipment"] = dernier.get(neuve["name"]) or "barbell"
+    return neuve
+
+
 def _ligne_vide(prev: list[dict] | None = None) -> dict:
     p = prev[0] if prev else None
     return {
@@ -117,6 +128,8 @@ def _charger_template() -> None:
             "load_formula": ex["load_formula"],
             "unit": ex["unit"],
         }
+        if w.propose_equipement(info):
+            info["equipment"] = _nouvelle_info(info).get("equipment")
         if ex.get("emom_interval_sec"):
             etat["elements"].append(
                 _element(etat, "emom", infos=[info], rows=w.lignes_emom_modele(info, ex["sets"]))
@@ -139,8 +152,7 @@ def _ajouter_exercice() -> None:
     if not nom:
         return
     exercices, precedent, _ = _lecture_base()
-    info = _catalogue(exercices, etat)[nom]
-    info = {k: info[k] for k in ("name", "create", "load_formula", "unit")}
+    info = _nouvelle_info(_catalogue(exercices, etat)[nom])
     etat["elements"].append(
         _element(etat, "exo", info=info, rows=[_ligne_vide(precedent.get(nom))])
     )
@@ -156,7 +168,7 @@ def _creer_exercice() -> None:
     catalogue = _catalogue(exercices, etat)
     existant = next((i for n, i in catalogue.items() if n.lower() == nom.lower()), None)
     if existant and existant.get("masque"):  # exercice masqué : on le reprend tel quel
-        info = {k: existant[k] for k in ("name", "create", "load_formula", "unit")}
+        info = _nouvelle_info(existant)
         etat["elements"].append(
             _element(etat, "exo", info=info, rows=[_ligne_vide(precedent.get(info["name"]))])
         )
@@ -171,6 +183,8 @@ def _creer_exercice() -> None:
         "load_formula": "weight" if genre == "charge" else "bw_plus_weight",
         "unit": "sec" if genre == "statique" else "reps",
     }
+    if w.propose_equipement(info):
+        info["equipment"] = "barbell"
     etat["crees"].append(info)
     etat["elements"].append(_element(etat, "exo", info=info, rows=[_ligne_vide()]))
     st.session_state["wk_new_name"] = ""
