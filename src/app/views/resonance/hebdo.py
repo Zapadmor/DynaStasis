@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from src.app.components import GRAY, PALETTE
-from src.app.theme import contrast_text as _contrast_text
-from src.app.theme import is_dark as _is_dark
+from src.app.components import PALETTE
 from src.core import user_config
 from src.core.focus_manager import forge_tag_for_mode
 from src.core.profile import get_profile
@@ -58,7 +56,7 @@ def _render_audit_hebdo(current_week: dict | None) -> None:
     with col_info:
         st.markdown(f"**{week_labels[selected_id]}**")
     with col_btn:
-        if st.button("⟳ Synchroniser", key=f"sync_{selected_id}", use_container_width=True):
+        if st.button("Synchroniser", key=f"sync_{selected_id}", use_container_width=True):
             with st.spinner("Synchronisation…"):
                 try:
                     st.session_state[_sync_key] = audits.synchroniser_metriques(selected_id)
@@ -77,11 +75,11 @@ def _render_audit_hebdo(current_week: dict | None) -> None:
             score = sc.get("score_semaine")
 
             score_color = (
-                PALETTE["blue_green"]
+                PALETTE["vert_de_gris"]
                 if (score or 0) >= 67
-                else PALETTE["amber"]
+                else PALETTE["ocre"]
                 if (score or 0) >= 34
-                else "#e05252"
+                else PALETTE["sanguine"]
             )
 
             def _fmt(v, suffix="", digits=1):
@@ -94,24 +92,9 @@ def _render_audit_hebdo(current_week: dict | None) -> None:
                 return f"{h}h{m:02d}"
 
             def _pill(ok, label, detail=""):
-                if _is_dark():
-                    bg = "#1a3a2a" if ok else "#3a1a1a"
-                else:
-                    bg = "#c8eec8" if ok else "#eec8c8"
-                mark_col = PALETTE["blue_green"] if ok else "#e05252"
-                pill_text = _contrast_text(bg)
-                mark = "✓" if ok else "✗"
-                detail_html = (
-                    f' <span style="opacity:.55;font-size:.71rem;">({detail})</span>'
-                    if detail
-                    else ""
-                )
-                return (
-                    f'<span style="background:{bg};border:1px solid {mark_col}33;'
-                    f'border-radius:4px;padding:2px 8px;font-size:.79rem;white-space:nowrap;color:{pill_text};">'
-                    f'<span style="color:{mark_col};font-weight:700;">{mark}</span>'
-                    f" {label}{detail_html}</span>"
-                )
+                mot, teinte = ("atteint", "vert_de_gris") if ok else ("manqué", "sanguine")
+                detail_html = f" ({detail})" if detail else ""
+                return f'<div>{label}{detail_html} : <span style="color:{PALETTE[teinte]};">{mot}</span></div>'
 
             seuils = user_config.load()["seuils"]["semaine"]
             sommeil_h, sommeil_m = divmod(int(seuils["sommeil_min"]), 60)
@@ -171,10 +154,10 @@ def _render_audit_hebdo(current_week: dict | None) -> None:
 
             st.markdown(
                 f'<div style="border-left:3px solid {score_color};padding:8px 14px;margin:6px 0;">'
-                f'<div style="font-size:1rem;font-weight:700;color:{score_color};margin-bottom:6px;">'
+                f'<div style="font-size:1rem;color:{score_color};margin-bottom:6px;">'
                 f"Score de la semaine : {_fmt(score, '/100', 0)}</div>"
-                f'<div style="display:flex;gap:5px;flex-wrap:wrap;">' + " ".join(pills) + "</div>"
-                f'<div style="font-size:.74rem;opacity:.55;margin-top:5px;">{top}</div>'
+                f'<div style="columns:18rem;">' + "".join(pills) + "</div>"
+                f'<div style="font-size:.85rem;5;margin-top:5px;">{top}</div>'
                 "</div>",
                 unsafe_allow_html=True,
             )
@@ -197,8 +180,8 @@ def _render_audit_hebdo(current_week: dict | None) -> None:
     # ── Formulaire (sans key= sur les widgets : value= pilote tout) ───────────
     with st.form(f"audit_hebdo_form_{selected_id}"):
         st.markdown(
-            f'<div style="border-left:3px solid {PALETTE["amber"]};padding:4px 14px;margin-bottom:8px;">'
-            f"<strong>II. ÉTAT DU SYSTÈME (STASIE)</strong></div>",
+            f'<div style="border-left:3px solid {PALETTE["ocre"]};padding:4px 14px;margin-bottom:8px;">'
+            f"<strong>II. État du système (stasie)</strong></div>",
             unsafe_allow_html=True,
         )
         col_j, col_s, col_a = st.columns([2, 1.5, 1])
@@ -230,12 +213,12 @@ def _render_audit_hebdo(current_week: dict | None) -> None:
         )
 
         st.markdown(
-            f'<div style="border-left:3px solid {PALETTE["blue_green"]};padding:4px 14px;margin:12px 0 8px;">'
-            f"<strong>III. LE PENTAGONE (DYNA)</strong></div>",
+            f'<div style="border-left:3px solid {PALETTE["vert_de_gris"]};padding:4px 14px;margin:12px 0 8px;">'
+            f"<strong>III. Le pentagone (dyna)</strong></div>",
             unsafe_allow_html=True,
         )
 
-        st.markdown("**VIGUEUR**")
+        st.markdown("**Vigueur**")
         col_v1, col_v2, col_v3 = st.columns(3)
         col_v1.caption(f"Volume Course : {readouts['vigueur_volume_txt']}")
         col_v2.caption("Ratio Z2 vs Intensité : — (pas de source, sync Suunto à venir)")
@@ -337,12 +320,12 @@ def _render_audit_hebdo(current_week: dict | None) -> None:
             placeholder="Titre / apport direct pour ton projet…",
         )
 
-        st.markdown("**SYSTÈME**")
+        st.markdown("**Système**")
         col_s1, col_s2 = st.columns(2)
         col_s1.caption(f"Focus total sem. : {readouts['system_focus_txt']}")
         col_s2.caption(f"Écran distractif sem. : {readouts['system_ecran_txt']}")
 
-        st.markdown("**RÉSONNANCE**")
+        st.markdown("**Résonnance**")
         penta_resonance = st.text_area(
             "RÉSONNANCE — Service / Relations / Mémoire",
             value=d.get("pentagone_resonance") or "",
@@ -351,8 +334,8 @@ def _render_audit_hebdo(current_week: dict | None) -> None:
         )
 
         st.markdown(
-            f'<div style="border-left:3px solid {GRAY};padding:4px 14px;margin:12px 0 8px;">'
-            f"<strong>IV. L'OMBRE (L'Anti-Soi)</strong></div>",
+            f'<div style="border-left:3px solid {PALETTE["gris"]};padding:4px 14px;margin:12px 0 8px;">'
+            f"<strong>IV. L'ombre (l'anti-soi)</strong></div>",
             unsafe_allow_html=True,
         )
         col_o1, col_o2, col_o3 = st.columns(3)
@@ -379,8 +362,8 @@ def _render_audit_hebdo(current_week: dict | None) -> None:
             )
 
         st.markdown(
-            f'<div style="border-left:3px solid {PALETTE["sky_blue"]};padding:4px 14px;margin:12px 0 8px;">'
-            f"<strong>{get_profile('audit.alignement_titre', 'V. ALIGNEMENT OPÉRATIONNEL')}</strong></div>",
+            f'<div style="border-left:3px solid {PALETTE["encre"]};padding:4px 14px;margin:12px 0 8px;">'
+            f"<strong>{get_profile('audit.alignement_titre', 'V. Alignement opérationnel')}</strong></div>",
             unsafe_allow_html=True,
         )
         col_al1, col_al2 = st.columns(2)
@@ -401,8 +384,8 @@ def _render_audit_hebdo(current_week: dict | None) -> None:
         )
 
         st.markdown(
-            f'<div style="border-left:3px solid {PALETTE["amber"]};padding:4px 14px;margin:12px 0 8px;">'
-            f"<strong>VI. PLAN DE BATAILLE — SEMAINE N+1</strong></div>",
+            f'<div style="border-left:3px solid {PALETTE["ocre"]};padding:4px 14px;margin:12px 0 8px;">'
+            f"<strong>VI. Plan de bataille, semaine n+1</strong></div>",
             unsafe_allow_html=True,
         )
         col_bat1, col_bat2 = st.columns(2)

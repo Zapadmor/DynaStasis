@@ -7,21 +7,25 @@ Le jeton `DYNASTASIS_API_TOKEN` est obligatoire : sans lui, /api/* répond 503 (
 from __future__ import annotations
 
 import hmac
+import logging
 import os
 from contextlib import asynccontextmanager
+from datetime import timedelta
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from src.api.schemas import WorkoutIn, WorkoutOut
+from src.api.schemas import FocusIn, WorkoutIn, WorkoutOut
 from src.collectors import workout_db
-from src.core import training_counter
+from src.core import focus_manager, training_counter
+from src.core.tz import today_local
 from src.database.connection import db_session, latest_version
-from src.services import workouts
+from src.services import dessin, workouts
 
 STATIC_DIR = Path(__file__).parent / "static"
+HABILLAGE_DIR = Path(__file__).parents[1] / "app" / "static"
 
 
 def require_token(authorization: str | None = Header(default=None)) -> None:
@@ -56,6 +60,11 @@ if _origins:
         allow_methods=["GET", "POST"],
         allow_headers=["Authorization", "Content-Type"],
     )
+
+# Le cadran relit ses données toutes les 5 s : hors du journal d'accès
+logging.getLogger("uvicorn.access").addFilter(
+    lambda ligne: "GET /api/cadran " not in ligne.getMessage().replace('"', "")
+)
 
 api_deps = [Depends(require_token)]
 
@@ -122,5 +131,30 @@ def templates() -> list[dict]:
         return workout_db.get_templates_for_pwa(conn)
 
 
+@app.get("/api/cadran", dependencies=api_deps)
+def cadran() -> dict:
+    """Cadran de bureau (scripts/cadran.py) : mêmes données que le dessin de l'application."""
+    jour = today_local()
+    lundi = (jour - timedelta(days=jour.weekday())).isoformat()
+    with db_session() as conn:
+        semaine = conn.execute(
+            "SELECT id, mode_actif FROM semaines_audit WHERE week_start = ?", (lundi,)
+        ).fetchone()
+    return {
+        **dessin.apparence(),
+        "secteurs": dessin.secteurs(dessin.scores(lundi)),
+        "focus": dessin.donnees_focus(dict(semaine) if semaine else None),
+    }
+
+
+@app.post("/api/cadran/focus", dependencies=api_deps)
+def cadran_focus(action: FocusIn) -> dict:
+    if action.choix not in {"terminer", "LIBRE", *focus_manager.TAGS}:
+        raise HTTPException(422, "Sujet inconnu")
+    return {"refus": dessin.agir_focus(action.choix), **cadran()}
+
+
 # En dernier : la PWA statique sur « / » ne doit pas masquer /api.
+# Polices et papier communs avec l'interface Streamlit
+app.mount("/habillage", StaticFiles(directory=HABILLAGE_DIR), name="habillage")
 app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")

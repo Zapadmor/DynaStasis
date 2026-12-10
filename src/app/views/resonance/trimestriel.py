@@ -43,7 +43,7 @@ def _render_audit_trimestriel() -> None:
     with st.form(f"audit_trim_form_{saison}_{annee_int}"):
         for partie in _TRIM_PARTIES:
             st.markdown(
-                f'<div style="border-left:3px solid {partie["color"]};padding:4px 14px;margin:14px 0 10px;">'
+                f'<div style="border-left:3px solid {PALETTE[partie["teinte"]]};padding:4px 14px;margin:14px 0 10px;">'
                 f"<strong>{partie['title']}</strong></div>",
                 unsafe_allow_html=True,
             )
@@ -77,7 +77,7 @@ def _render_audit_trimestriel() -> None:
         for i, h in enumerate(hist):
             with cols[i % 4]:
                 st.markdown(
-                    f'<div style="border-left:2px solid {PALETTE["blue_green"]};'
+                    f'<div style="border-left:2px solid {PALETTE["vert_de_gris"]};'
                     f'padding:4px 10px;font-size:.85rem;">'
                     f"<strong>{h['saison']} {h['annee']}</strong></div>",
                     unsafe_allow_html=True,

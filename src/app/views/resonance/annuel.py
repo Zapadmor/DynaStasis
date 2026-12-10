@@ -45,10 +45,10 @@ def _render_audit_annuel() -> None:
     with st.form(f"audit_annuel_form_{annee_int}"):
         for module in _ANNUEL_MODULES:
             st.markdown(
-                f'<div style="border-left:3px solid {module["color"]};'
+                f'<div style="border-left:3px solid {PALETTE[module["teinte"]]};'
                 f'padding:4px 14px;margin:18px 0 10px;">'
                 f"<strong>{module['title']}</strong><br>"
-                f'<span style="font-size:.82rem;opacity:.75;">{module["objectif"]}</span></div>',
+                f'<span style="font-size:.85rem;5;">{module["objectif"]}</span></div>',
                 unsafe_allow_html=True,
             )
 
@@ -84,10 +84,10 @@ def _render_audit_annuel() -> None:
 
         # Module 5 — structure dédiée (piliers + intentions Si/Alors)
         st.markdown(
-            f'<div style="border-left:3px solid {_ANNUEL_M5["color"]};'
+            f'<div style="border-left:3px solid {PALETTE[_ANNUEL_M5["teinte"]]};'
             f'padding:4px 14px;margin:18px 0 10px;">'
             f"<strong>{_ANNUEL_M5['title']}</strong><br>"
-            f'<span style="font-size:.82rem;opacity:.75;">{_ANNUEL_M5["objectif"]}</span></div>',
+            f'<span style="font-size:.85rem;5;">{_ANNUEL_M5["objectif"]}</span></div>',
             unsafe_allow_html=True,
         )
         st.markdown("**5.1 Définition des 3 piliers clés (12 mois)**")
@@ -128,7 +128,7 @@ def _render_audit_annuel() -> None:
 
         # Synthèse du bilan annuel
         st.markdown(
-            f'<div style="border-left:3px solid {PALETTE["amber"]};'
+            f'<div style="border-left:3px solid {PALETTE["ocre"]};'
             f'padding:4px 14px;margin:18px 0 10px;">'
             f"<strong>Synthèse du Bilan Annuel</strong></div>",
             unsafe_allow_html=True,
@@ -192,10 +192,10 @@ def _render_audit_annuel() -> None:
             with cols[i % 5]:
                 label = y["date_audit"] or str(y["annee"])
                 st.markdown(
-                    f'<div style="border-left:2px solid {PALETTE["amber"]};'
+                    f'<div style="border-left:2px solid {PALETTE["ocre"]};'
                     f'padding:4px 10px;font-size:.85rem;">'
                     f"<strong>{y['annee']}</strong><br>"
-                    f'<span style="font-size:.75rem;opacity:.65;">{label}</span><br>'
-                    f'<span style="font-size:.75rem;opacity:.65;">{score_label}</span></div>',
+                    f'<span style="font-size:.85rem;5;">{label}</span><br>'
+                    f'<span style="font-size:.85rem;5;">{score_label}</span></div>',
                     unsafe_allow_html=True,
                 )

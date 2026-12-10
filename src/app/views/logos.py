@@ -90,10 +90,10 @@ def _tab_cursus() -> None:
     ecart = gpa["global_gpa"] - gpa["cible_gpa"]
     st.caption(
         f"Semestres passés (hors stages, hors étranger) : **{gpa['semestres_passes']}** "
-        f"· Écart Global → Cible : {ecart:+.2f}"
+        f"· Écart entre Global et Cible : {ecart:+.2f}"
     )
 
-    with st.expander("✏️ Modifier les GPA"):
+    with st.expander("Modifier les GPA"):
         with st.form("form_gpa"):
             col_a, col_b, col_c, col_d = st.columns(4)
             with col_a:
@@ -146,7 +146,7 @@ def _tab_cursus() -> None:
                     "Semestres passés", value=int(gpa["semestres_passes"]), step=1, min_value=0
                 )
 
-            submitted = st.form_submit_button("💾 Enregistrer les GPA")
+            submitted = st.form_submit_button("Enregistrer les GPA")
 
         if submitted:
             with db_session() as conn:
@@ -215,7 +215,7 @@ def _tab_cursus() -> None:
         key="editor_historique_ecole",
     )
 
-    if st.button("💾 Enregistrer l'historique", key="save_historique_ecole"):
+    if st.button("Enregistrer l'historique", key="save_historique_ecole"):
         new_rows = [
             (
                 r["Semestre"],
@@ -282,7 +282,7 @@ def _tab_cursus() -> None:
         key="editor_catalogue_ecole",
     )
 
-    if st.button("💾 Enregistrer le catalogue", key="save_catalogue_ecole"):
+    if st.button("Enregistrer le catalogue", key="save_catalogue_ecole"):
         new_cat_rows = [
             (
                 r["UV"],
@@ -364,7 +364,7 @@ def _tab_carriere() -> None:
     encart = plan.get("encart")
     if encart:
         st.markdown(
-            f'<div style="border-left:3px solid {PALETTE["blue_green"]};padding:8px 14px;margin:12px 0;">'
+            f'<div style="border-left:3px solid {PALETTE["vert_de_gris"]};padding:8px 14px;margin:12px 0;">'
             f"<strong>{encart['titre']}</strong><br>"
             f'<span style="font-size:.88rem;">{encart["texte"]}</span></div>',
             unsafe_allow_html=True,
@@ -381,7 +381,7 @@ def _tab_carriere() -> None:
     if plan.get("citation"):
         st.markdown("---")
         st.markdown(
-            f'<p style="text-align:center;font-style:italic;color:{PALETTE["amber"]};">'
+            f'<p class="plume" style="text-align:center;color:{PALETTE["ocre"]};">'
             f"« {plan['citation']} »</p>",
             unsafe_allow_html=True,
         )
@@ -393,7 +393,7 @@ def _tab_carriere() -> None:
 
 
 def render(current_week: dict | None) -> None:
-    st.header("LOGOS — Connaissance & Carrière")
+    st.header("Logos, connaissance & carrière")
 
     tab_cursus, tab_car = st.tabs(["Cursus", "Plan de Carrière"])
 

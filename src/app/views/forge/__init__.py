@@ -14,7 +14,7 @@ from src.app.views.forge.projets import _tab_projets
 
 
 def render(current_week: dict | None) -> None:
-    st.header("FORGE — Projets & Engagement")
+    st.header("Forge, projets & engagement")
 
     tab_obj, tab_fin, tab_proj = st.tabs(["Objectifs", "Finance", "Projets en cours"])
 

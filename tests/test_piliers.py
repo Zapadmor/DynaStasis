@@ -84,7 +84,6 @@ def test_commande_en_double_refusee(monkeypatch):
     doublon = Pilier(
         "X",
         "X",
-        "",
         "x",
         render=lambda cw: None,
         sync=Command("logos", "", _noop),
@@ -113,7 +112,7 @@ def test_navigation_filtree_par_la_configuration(demo_db, cfg):
 
     at = AppTest.from_function(app, default_timeout=60).run()
     assert not at.exception
-    assert at.json[0].value == '["Journal de Bord", "Vigueur"]'
+    assert at.json[0].value == '["Journal de bord", "Vigueur"]'
 
 
 def test_application_complete_navigue_via_le_registre(demo_db, cfg):

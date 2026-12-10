@@ -1,12 +1,12 @@
-"""services.semaines (semaine, gel, cascade), habit_manager et focus_manager."""
+"""services.semaines (semaine, gel, cascade) et focus_manager."""
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
 import pytest
 
-from src.core import focus_manager, habit_manager
+from src.core import focus_manager
 from src.database.connection import db_session
 from src.services import semaines
 
@@ -144,40 +144,37 @@ def test_cascade_calcule_le_delta_hrv(db):
     assert _semaine(prev)["hrv_delta_s1"] is None
 
 
-# --- habit_manager ------------------------------------------------------------------------------
+# --- actualiser -----------------------------------------------------------------------------------
 
 
-def test_upsert_habit_log_cree_le_journal_et_declenche_la_cascade(db):
-    wid = habit_manager.upsert_habit_log("2026-03-03", lecture=True, jeune=False, note="ok")
-    (log,) = habit_manager.get_week_habits(wid)
-    assert (log["date_log"], log["lecture_10min"], log["jeune_intermittent"]) == (
-        "2026-03-03",
-        1,
-        0,
-    )
-    assert log["note_libre"] == "ok"
-    assert log["jour_label"] == "Tuesday"
-    assert _semaine(wid)["sessions_lecture"] == 1
+def test_actualiser_cree_la_semaine_et_ses_journees_sans_toucher_aux_anciennes(db):
+    wid = semaines.get_or_create_week_id("2026-03-02")
+    with db_session() as c:
+        c.execute(
+            "INSERT INTO habitude_logs (date_log, semaine_id, lecture_10min, note_libre)"
+            " VALUES ('2026-03-03', ?, 1, 'ok')",
+            (wid,),
+        )
+        _session(c, wid, "2026-03-03", 50.0, "LOGOS")
+    for _ in range(2):  # idempotent
+        assert semaines.actualiser(date(2026, 3, 5)) == wid
+    with db_session() as c:
+        jours = c.execute("SELECT * FROM habitude_logs ORDER BY date_log").fetchall()
+        rangs = c.execute("SELECT COUNT(rank) FROM v_progression_quotidienne").fetchone()[0]
+    assert [j["date_log"] for j in jours] == [f"2026-03-0{n}" for n in (2, 3, 4, 5)]
+    assert (jours[1]["lecture_10min"], jours[1]["note_libre"]) == (1, "ok")
+    assert rangs == 4
+    assert _semaine(wid)["deep_focus_min"] == 50.0
 
 
-def test_upsert_habit_log_met_a_jour_le_meme_jour(db):
-    wid = habit_manager.upsert_habit_log("2026-03-03", lecture=True)
-    assert habit_manager.upsert_habit_log("2026-03-03", lecture=False, jeune=True) == wid
-    (log,) = habit_manager.get_week_habits(wid)
-    assert (log["lecture_10min"], log["jeune_intermittent"]) == (0, 1)
-    row = _semaine(wid)
-    assert (row["sessions_lecture"], row["sessions_jeune"]) == (0, 1)
-
-
-def test_get_week_habits_trie_par_date_et_isole_par_semaine(db):
-    w1 = habit_manager.upsert_habit_log("2026-03-04")
-    habit_manager.upsert_habit_log("2026-03-02")
-    w2 = habit_manager.upsert_habit_log("2026-03-10")
-    assert [h["date_log"] for h in habit_manager.get_week_habits(w1)] == [
-        "2026-03-02",
-        "2026-03-04",
-    ]
-    assert len(habit_manager.get_week_habits(w2)) == 1
+def test_actualiser_rattrape_la_semaine_precedente(db):
+    prev = semaines.actualiser(date(2026, 3, 6))
+    with db_session() as c:
+        _session(c, prev, "2026-03-08", 30.0)  # mesure arrivée après coup
+    assert semaines.actualiser(date(2026, 3, 9)) != prev
+    assert _semaine(prev)["deep_focus_min"] == 30.0
+    with db_session() as c:
+        assert c.execute("SELECT COUNT(*) FROM habitude_logs").fetchone()[0] == 8
 
 
 # --- focus_manager ------------------------------------------------------------------------------

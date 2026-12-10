@@ -4,111 +4,173 @@
 # RÈGLE STRICTE : toute valeur hex ou rgba est définie ici et nulle part ailleurs.
 # src/styles.py parse ce fichier ; les vues importent depuis src.styles.
 #
-# Palette "Deep Space" :
-#   Sky Blue  (Light)  #8ecae6  — texte principal sur fond sombre
-#   Blue Green         #219ebc  — accents secondaires
-#   Deep Space Blue    #023047  — fond principal (JAMAIS utilisé comme couleur de tracé)
-#   Amber Flame        #ffb703  — boutons, liens, interactions primaires
-#   Tiger Orange       #fb8500  — alertes / emphase forte
+# Palette « Manuscrit » : pigments de la Renaissance, en deux variantes.
+#   [clair]  encre sur parchemin (#f1e6cc)   [sombre]  craie sur papier préparé (#14110d)
+# Les deux variantes ont exactement les mêmes clés (tests/test_styles.py).
 # ─────────────────────────────────────────────────────────────────────────────
 
-[colors.palette]
-sky_blue   = "#8ecae6"   # texte principal, axes graphiques
-blue_green = "#219ebc"   # accents secondaires, séries données
-deep_space = "#023047"   # fond principal (NE PAS utiliser comme couleur de tracé)
-amber      = "#ffb703"   # interactions primaires, rang S, score pentagone
-tiger      = "#fb8500"   # alertes, emphase forte, rang C
+[clair.palette]
+encre        = "#3a1f0d"
+vert_de_gris = "#2c5f52"
+ocre         = "#7d4a08"
+sanguine     = "#9c2f1b"
+lapis        = "#34548a"
+gris         = "#644529"
 
-[colors.misc]
-gray        = "#666666"
-white       = "#ffffff"
-transparent = "rgba(0,0,0,0)"
+# Rangs quotidiens
+[clair.rank]
+S = "#7d4a08"
+A = "#2c5f52"
+B = "#34548a"
+C = "#9c2f1b"
+D = "#644529"
 
-# Rangs quotidiens — badges avec texte blanc, visibles sur fond #023047
-[colors.rank]
-S = "#ffb703"   # Amber Flame — parfait (or)
-A = "#219ebc"   # Blue Green — excellent
-B = "#8ecae6"   # Sky Blue — bien
-C = "#fb8500"   # Tiger Orange — passable
-D = "#666666"   # Gris — à retravailler
+[clair.vigueur]
+ctl_moy  = "#3a1f0d"   # charge chronique (fitness)
+atl_moy  = "#9c2f1b"   # charge aiguë (fatigue)
+tsb_moy  = "#34548a"   # balance (fraîcheur)
+optimal  = "#2c5f52"   # zone OPTIMAL (-30 à -10)
+fresh    = "#34548a"   # zone FRESH (5 à 20)
+tss_bar  = "rgba(125,74,8,0.28)"   # barres TSS sur axe secondaire
+tsb_fill = "rgba(52,84,138,0.08)"   # remplissage sous courbe TSB
 
-[colors.vigueur]
-ctl_moy  = "#219ebc"                # charge chronique (fitness)
-atl_moy  = "#fb8500"                # charge aiguë (fatigue)
-tsb_moy  = "#8ecae6"                # balance (fraîcheur)
-optimal  = "#32c850"                # zone OPTIMAL (-30 à -10) — vert vif
-fresh    = "#00be8c"                # zone FRESH (5 à 20) — vert clair
-tss_bar  = "rgba(142,202,230,0.15)" # barres TSS sur axe secondaire
-tsb_fill = "rgba(142,202,230,0.04)" # remplissage sous courbe TSB
+[clair.sankey_nodes]
+revenus    = "#2c5f52"
+budget     = "#3a1f0d"
+invest     = "#34548a"
+pea        = "#34548a"
+av_fe      = "#34548a"
+av_uc      = "#34548a"
+logement   = "#9c2f1b"
+vie        = "#7d4a08"
+abos       = "#644529"
+transports = "#2c5f52"
 
-[colors.sankey_nodes]
-revenus    = "#ffb703"
-budget     = "#fb8500"
-invest     = "#219ebc"
-pea        = "#023047"
-av_fe      = "#8ecae6"
-av_uc      = "#8ecae6"
-logement   = "#fb8500"
-vie        = "#ffb703"
-abos       = "#8ecae6"
-transports = "#219ebc"
+[clair.sankey_links]
+revenus    = "rgba(44,95,82,0.28)"
+budget     = "rgba(58,31,13,0.28)"
+invest     = "rgba(52,84,138,0.28)"
+logement   = "rgba(156,47,27,0.28)"
+vie        = "rgba(125,74,8,0.28)"
+abos       = "rgba(100,69,41,0.28)"
+transports = "rgba(44,95,82,0.28)"
+default    = "rgba(100,69,41,0.25)"
 
-[colors.sankey_links]
-revenus    = "rgba(255,183,3,0.30)"
-budget     = "rgba(251,133,0,0.25)"
-invest     = "rgba(33,158,188,0.30)"
-logement   = "rgba(251,133,0,0.30)"
-vie        = "rgba(255,183,3,0.25)"
-abos       = "rgba(142,202,230,0.30)"
-transports = "rgba(33,158,188,0.25)"
-default    = "rgba(200,200,200,0.25)"
-
-[colors.treemap]
-"Liquidités"  = "#8ecae6"
-"Livrets"     = "#219ebc"
-"Actions"     = "#fb8500"
-"Fonds euros" = "#ffb703"
-"Immobilier"  = "#023047"
-root          = "#023047"
+[clair.treemap]
+"Liquidités"  = "#2c5f52"
+"Livrets"     = "#34548a"
+"Actions"     = "#9c2f1b"
+"Fonds euros" = "#7d4a08"
+"Immobilier"  = "#644529"
+root          = "#f1e6cc"
+texte         = "#f1e6cc"
 
 # Zones et remplissages de graphiques Plotly
-[colors.chart]
-target_fill          = "rgba(100,180,255,0.06)"   # zone cible radar (fond)
-target_line          = "rgba(100,180,255,0.30)"   # contour zone cible radar
-score_fill           = "rgba(255,183,3,0.15)"     # remplissage score pentagone (amber transparent)
-score_line           = "#ffb703"                  # ligne score pentagone — visible sur fond sombre
-tsb_danger           = "rgba(220,50,50,0.08)"     # zone TSB surmenage (< -15) [legacy]
-tsb_warning          = "rgba(255,165,0,0.08)"     # zone TSB fatigue (0 à -15) [legacy]
-tsb_ok               = "rgba(50,180,80,0.06)"     # zone TSB forme (≥ 0) [legacy]
-tsb_zero_line        = "rgba(255,255,255,0.12)"   # ligne zéro TSB sur fond sombre
-tsb_transition_fill  = "rgba(120,120,120,0.06)"   # zone TRANSITION (≥ 20)
-tsb_fresh_fill       = "rgba(0,190,140,0.08)"     # zone FRESH (5 à 20)
-tsb_grey_fill        = "rgba(100,100,100,0.04)"   # zone GREY ZONE (-10 à 5)
-tsb_optimal_fill     = "rgba(50,200,80,0.08)"     # zone OPTIMAL (-30 à -10)
-tsb_highrisk_fill    = "rgba(220,50,50,0.10)"     # zone HIGH RISK (< -30)
-table_border         = "rgba(33,158,188,0.12)"    # séparateur lignes tableau HTML
-section_border       = "rgba(33,158,188,0.15)"    # <hr> séparateur de sections
+[clair.chart]
+tsb_zero_line       = "rgba(58,31,13,0.45)"
+tsb_transition_fill = "rgba(100,69,41,0.05)"   # zone TRANSITION (≥ 20)
+tsb_fresh_fill      = "rgba(52,84,138,0.09)"   # zone FRESH (5 à 20)
+tsb_grey_fill       = "rgba(100,69,41,0.04)"   # zone GREY ZONE (-10 à 5)
+tsb_optimal_fill    = "rgba(44,95,82,0.12)"   # zone OPTIMAL (-30 à -10)
+tsb_highrisk_fill   = "rgba(156,47,27,0.12)"   # zone HIGH RISK (< -30)
+table_border        = "rgba(58,31,13,0.25)"   # séparateur de lignes
 
-# Temps d'écran — 5 couleurs pour les apps (stacked bar, no legend)
-[colors.screen_apps]
-app0 = "#fb8500"   # Tiger — app #1
-app1 = "#ffb703"   # Amber — app #2
-app2 = "#8ecae6"   # Sky Blue — app #3
-app3 = "#219ebc"   # Blue Green — app #4
-app4 = "#666666"   # Gray — app #5+
-vo2max_target        = "rgba(100,180,100,0.70)"   # ligne cible VO2max = 70
+[sombre.palette]
+encre        = "#efe6d3"
+vert_de_gris = "#8fbfae"
+ocre         = "#dba866"
+sanguine     = "#e8927a"
+lapis        = "#9db6de"
+gris         = "#bfb097"
 
-# HTML standalone — thème clair (dashboard finance généré hors Streamlit)
-[colors.html]
-bg          = "#F6F5F3"
-card        = "#ffffff"
-text        = "#1A1A2E"
-text_muted  = "#9A9A9A"
-border      = "#EDEDEB"
-item_bg     = "#F9F8F7"
-total_bg    = "#1A1A2E"
-accent      = "#E07A00"
-btn_default = "#1A1A2E"
-btn_ok      = "#78C8B8"
-btn_error   = "#E88C9C"
-pct         = "#B0B0B0"
+# Rangs quotidiens
+[sombre.rank]
+S = "#dba866"
+A = "#8fbfae"
+B = "#9db6de"
+C = "#e8927a"
+D = "#bfb097"
+
+[sombre.vigueur]
+ctl_moy  = "#efe6d3"   # charge chronique (fitness)
+atl_moy  = "#e8927a"   # charge aiguë (fatigue)
+tsb_moy  = "#9db6de"   # balance (fraîcheur)
+optimal  = "#8fbfae"   # zone OPTIMAL (-30 à -10)
+fresh    = "#9db6de"   # zone FRESH (5 à 20)
+tss_bar  = "rgba(219,168,102,0.28)"   # barres TSS sur axe secondaire
+tsb_fill = "rgba(157,182,222,0.08)"   # remplissage sous courbe TSB
+
+[sombre.sankey_nodes]
+revenus    = "#8fbfae"
+budget     = "#efe6d3"
+invest     = "#9db6de"
+pea        = "#9db6de"
+av_fe      = "#9db6de"
+av_uc      = "#9db6de"
+logement   = "#e8927a"
+vie        = "#dba866"
+abos       = "#bfb097"
+transports = "#8fbfae"
+
+[sombre.sankey_links]
+revenus    = "rgba(143,191,174,0.28)"
+budget     = "rgba(239,230,211,0.28)"
+invest     = "rgba(157,182,222,0.28)"
+logement   = "rgba(232,146,122,0.28)"
+vie        = "rgba(219,168,102,0.28)"
+abos       = "rgba(191,176,151,0.28)"
+transports = "rgba(143,191,174,0.28)"
+default    = "rgba(191,176,151,0.25)"
+
+[sombre.treemap]
+"Liquidités"  = "#8fbfae"
+"Livrets"     = "#9db6de"
+"Actions"     = "#e8927a"
+"Fonds euros" = "#dba866"
+"Immobilier"  = "#bfb097"
+root          = "#14110d"
+texte         = "#14110d"
+
+# Zones et remplissages de graphiques Plotly
+[sombre.chart]
+tsb_zero_line       = "rgba(239,230,211,0.45)"
+tsb_transition_fill = "rgba(191,176,151,0.05)"   # zone TRANSITION (≥ 20)
+tsb_fresh_fill      = "rgba(157,182,222,0.09)"   # zone FRESH (5 à 20)
+tsb_grey_fill       = "rgba(191,176,151,0.04)"   # zone GREY ZONE (-10 à 5)
+tsb_optimal_fill    = "rgba(143,191,174,0.12)"   # zone OPTIMAL (-30 à -10)
+tsb_highrisk_fill   = "rgba(232,146,122,0.12)"   # zone HIGH RISK (< -30)
+table_border        = "rgba(239,230,211,0.25)"   # séparateur de lignes
+
+# Habillage « Ops » (noir, crème et or) : équivalent de chaque pigment, puis du fond
+[ops.clair]
+"#3a1f0d" = "#1a1815"
+"#2c5f52" = "#2f6b43"
+"#7d4a08" = "#82641f"
+"#9c2f1b" = "#a9352a"
+"#34548a" = "#3f6fa8"
+"#644529" = "#5f5a50"
+"#f1e6cc" = "#f7f3ea"
+
+[ops.sombre]
+"#efe6d3" = "#f5f2ea"
+"#8fbfae" = "#8db596"
+"#dba866" = "#c6a664"
+"#e8927a" = "#e08d82"
+"#9db6de" = "#7fa9dc"
+"#bfb097" = "#a8a49a"
+"#14110d" = "#0b0b0c"
+
+# HTML standalone — tableau de bord finance généré hors Streamlit, toujours clair
+[html]
+bg          = "#f1e6cc"
+card        = "#f8f0dc"
+text        = "#3a1f0d"
+text_muted  = "#644529"
+border      = "#b79f78"
+item_bg     = "#f1e6cc"
+total_bg    = "#3a1f0d"
+accent      = "#7d4a08"
+btn_default = "#3a1f0d"
+btn_ok      = "#2c5f52"
+btn_error   = "#9c2f1b"
+pct         = "#644529"

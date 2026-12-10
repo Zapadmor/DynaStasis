@@ -33,7 +33,7 @@ WORKDIR /app
 # Code en dernier : une modification du code ne réinvalide pas les couches de dépendances
 COPY . .
 
-# le gestionnaire de thèmes écrit .streamlit/themes/.current
+# le gestionnaire de thèmes crée et supprime des fichiers dans .streamlit/themes
 RUN chmod -R a+rwX /app/.streamlit/themes
 
 USER dynastasie

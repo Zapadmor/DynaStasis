@@ -4,26 +4,32 @@ import re
 import tomllib
 from pathlib import Path
 
+from src.styles import PALETTE, POLICE, TRANSPARENT, habillage, variante
+
 _THEMES_DIR = Path(__file__).resolve().parents[2] / ".streamlit" / "themes"
-_CURRENT_FILE = _THEMES_DIR / ".current"
 _CONFIG_FILE = Path(__file__).resolve().parents[2] / ".streamlit" / "config.toml"
 
 _COLOR_FIELDS = ["primaryColor", "backgroundColor", "secondaryBackgroundColor", "textColor"]
 
+_MANUSCRIT = {"light": "manuscrit_clair", "dark": "manuscrit_sombre"}
+
 _FALLBACK = {
-    "primaryColor": "#ffb703",
-    "backgroundColor": "#023047",
-    "secondaryBackgroundColor": "#012535",
-    "textColor": "#8ecae6",
+    "primaryColor": "#5a3214",
+    "backgroundColor": "#f1e6cc",
+    "secondaryBackgroundColor": "#e8dbbb",
+    "textColor": "#3a1f0d",
 }
+
+
+def _section() -> str:
+    """Section de config.toml affichée dans cette session : « light » ou « dark »."""
+    return "dark" if variante() == "sombre" else "light"
 
 
 def _load() -> dict[str, str]:
     try:
-        name = _CURRENT_FILE.read_text(encoding="utf-8").strip()
-        toml_path = _THEMES_DIR / f"{name}.toml"
-        raw = tomllib.loads(toml_path.read_text(encoding="utf-8"))
-        return raw.get("theme", _FALLBACK)
+        raw = tomllib.loads(_CONFIG_FILE.read_text(encoding="utf-8"))
+        return {**_FALLBACK, **raw["theme"][_section()]}
     except Exception:
         return _FALLBACK
 
@@ -53,6 +59,22 @@ def _luminance(hex_color: str) -> float:
     return 0.2126 * vals[0] + 0.7152 * vals[1] + 0.0722 * vals[2]
 
 
+def variables_css() -> str:
+    """Couleurs des deux variantes pour custom.css ; le navigateur choisit selon `color-scheme`."""
+    raw = tomllib.loads(_CONFIG_FILE.read_text(encoding="utf-8"))["theme"]
+    noms = {
+        "--encre": "textColor",
+        "--accent": "primaryColor",
+        "--feuille": "backgroundColor",
+        "--filet": "borderColor",
+    }
+    corps = "".join(
+        f"{nom}:light-dark({raw['light'][champ]},{raw['dark'][champ]});"
+        for nom, champ in noms.items()
+    )
+    return f":root{{{corps}}}"
+
+
 # ── Public accessors ──────────────────────────────────────────────────────────
 
 
@@ -69,6 +91,8 @@ def secondary_bg() -> str:
 
 
 def text() -> str:
+    if habillage() == "ops":
+        return PALETTE["encre"]
     return _load().get("textColor", _FALLBACK["textColor"])
 
 
@@ -86,13 +110,10 @@ def contrast_text(hex_color: str) -> str:
 
 
 def plotly_layout() -> dict:
-    t = _load()
-    bg_color = t.get("backgroundColor", _FALLBACK["backgroundColor"])
-    text_color = t.get("textColor", _FALLBACK["textColor"])
     return {
-        "paper_bgcolor": bg_color,
-        "plot_bgcolor": bg_color,
-        "font": {"color": text_color, "family": "Satoshi, sans-serif"},
+        "paper_bgcolor": TRANSPARENT,  # le papier de la page reste visible
+        "plot_bgcolor": TRANSPARENT,
+        "font": {"color": text(), "family": POLICE},
         "margin": {"t": 30, "b": 30, "l": 10, "r": 10},
     }
 
@@ -104,9 +125,9 @@ def _hex_with_alpha(hex_color: str, alpha: float) -> str:
 
 
 def axis_style(show_grid: bool = True) -> dict:
-    text_color = _load().get("textColor", _FALLBACK["textColor"])
+    text_color = text()
     style: dict = {
-        "tickfont": {"color": text_color, "size": 11},
+        "tickfont": {"color": text_color, "size": 14},
         "title_font": {"color": text_color},
         "linecolor": _hex_with_alpha(text_color, 0.27),  # ~44/255
         "showgrid": show_grid,
@@ -124,29 +145,34 @@ def list_themes() -> list[str]:
 
 
 def current_theme_name() -> str:
-    try:
-        return _CURRENT_FILE.read_text(encoding="utf-8").strip()
-    except Exception:
-        return "deep_space"
+    """Thème dont les couleurs sont celles de la variante affichée."""
+    actuel = _load()
+    for name in list_themes():
+        if all(_load_by_name(name).get(f) == actuel[f] for f in _COLOR_FIELDS):
+            return name
+    return "personnalisé"
 
 
-def _rewrite_config_colors(colors: dict[str, str]) -> None:
-    text = _CONFIG_FILE.read_text(encoding="utf-8")
-    for field in _COLOR_FIELDS:
-        if field not in colors:
-            continue
-        pattern = rf'^({re.escape(field)}\s*=\s*)"[^"]*"'
-        replacement = rf'\1"{colors[field]}"'
-        text = re.sub(pattern, replacement, text, flags=re.MULTILINE)
-    _CONFIG_FILE.write_text(text, encoding="utf-8")
+def _rewrite_config_colors(section: str, colors: dict[str, str]) -> None:
+    """Réécrit les couleurs de [theme.<section>] et de sa barre latérale, sans toucher au reste."""
+    lignes, courante = [], ""
+    for ligne in _CONFIG_FILE.read_text(encoding="utf-8").splitlines(keepends=True):
+        if ligne.startswith("["):
+            courante = ligne.strip()
+        if courante in (f"[theme.{section}]", f"[theme.{section}.sidebar]"):
+            for field, couleur in colors.items():
+                ligne = re.sub(rf'^({field}\s*=\s*)"[^"]*"', rf'\1"{couleur}"', ligne)
+        lignes.append(ligne)
+    _CONFIG_FILE.write_text("".join(lignes), encoding="utf-8")
 
 
-def apply_theme(name: str) -> None:
-    toml_path = _THEMES_DIR / f"{name}.toml"
-    raw = tomllib.loads(toml_path.read_text(encoding="utf-8"))
-    colors = {k: v for k, v in raw.get("theme", {}).items() if k in _COLOR_FIELDS}
-    _rewrite_config_colors(colors)
-    _CURRENT_FILE.write_text(name, encoding="utf-8")
+def apply_theme(name: str) -> str:
+    """Applique un thème à la variante qui lui correspond ; renvoie « light » ou « dark »."""
+    raw = tomllib.loads((_THEMES_DIR / f"{name}.toml").read_text(encoding="utf-8"))
+    colors = {k: v for k, v in raw["theme"].items() if k in _COLOR_FIELDS}
+    section = "dark" if _luminance(colors["backgroundColor"]) < 0.18 else "light"
+    _rewrite_config_colors(section, colors)
+    return section
 
 
 def create_theme(name: str, colors: dict[str, str]) -> str:
@@ -163,15 +189,13 @@ def create_theme(name: str, colors: dict[str, str]) -> str:
 
 
 def delete_theme(name: str) -> None:
-    all_themes = list_themes()
-    if len(all_themes) <= 1:
-        raise ValueError("Impossible de supprimer le seul thème restant.")
-    toml_path = _THEMES_DIR / f"{name}.toml"
-    toml_path.unlink(missing_ok=True)
-    if current_theme_name() == name:
-        remaining = [t for t in all_themes if t != name]
-        if remaining:
-            apply_theme(remaining[0])
+    """Supprime un thème ; s'il est affiché, la variante revient à « Manuscrit »."""
+    if name in _MANUSCRIT.values():
+        raise ValueError("Les thèmes « Manuscrit » servent de repli et ne se suppriment pas.")
+    actif = current_theme_name() == name
+    (_THEMES_DIR / f"{name}.toml").unlink(missing_ok=True)
+    if actif:
+        apply_theme(_MANUSCRIT[_section()])
 
 
 def color_swatches_html(colors: dict[str, str]) -> str:
@@ -187,7 +211,7 @@ def color_swatches_html(colors: dict[str, str]) -> str:
         label = labels.get(field, field)
         parts.append(
             f'<span title="{label}: {c}" style="display:inline-block;width:30px;height:30px;'
-            f"background:{c};border-radius:6px;margin-right:6px;"
+            f"background:{c};margin-right:6px;"
             f'border:1px solid rgba(128,128,128,.35);vertical-align:middle;"></span>'
         )
     return "".join(parts)

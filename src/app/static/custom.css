@@ -1,52 +1,1025 @@
 /*
- * DynaStasie — surcharges typographiques complémentaires
+ * DynaStasie — habillage « Manuscrit »
  *
- * La police Satoshi et son poids sont déclarés dans .streamlit/config.toml
- * via [[theme.fontFaces]], theme.font, theme.headingFont, theme.baseFontWeight.
- * Ce fichier ne contient QUE ce qui n'est pas configurable nativement.
+ * L'interface est écrite sur la feuille de l'Homme de Vitruve : ni icône, ni boîte pleine.
+ * Couleurs, polices et tailles : .streamlit/config.toml. Ici, seulement ce qu'il ne sait pas régler :
+ * le papier, les traits de plume et les mots à la place des icônes.
+ * Les traits sont des masques SVG : ils prennent la couleur du texte, en clair comme en sombre.
  */
 
-/* Espacement des caractères — non configurable via config.toml */
-html,
-body,
-[class*="css"] {
-  letter-spacing: 0.03em;
+:root {
+  --trait-ovale: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cpath d='M14.7 8.0L23.8 5.0L34.6 3.1L46.4 2.4L58.2 2.9L69.0 4.4L78.5 6.9L86.2 10.0L91.9 13.6L95.3 17.7L96.0 21.9L93.7 26.2L88.3 30.1L80.2 33.3L70.2 35.5L59.1 36.6L47.7 36.6L36.9 35.7L26.9 33.9L18.2 31.4L11.1 28.2L6.3 24.4L4.3 20.2L5.5 16.0L9.8 12.0L16.8 8.7L25.8 6.2' fill='none' stroke='%23000' stroke-width='1.4' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  --trait-souligne: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 10' preserveAspectRatio='none'%3E%3Cpath d='M0.0 2.7Q0.0 2.7 20.0 2.5Q40.0 2.4 60.0 2.8Q80.0 3.3 100.0 2.8Q120.0 2.2 140.0 2.6Q160.0 3.1 180.0 2.9L200.0 2.8M0.0 6.7Q0.0 6.7 24.5 7.1Q49.0 7.5 73.5 7.1Q98.0 6.7 122.5 7.0Q147.0 7.4 171.5 7.1L196.0 6.7' fill='none' stroke='%23000' stroke-width='1.3' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  --trait-h: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 4' preserveAspectRatio='none'%3E%3Cpath d='M0.0 1.3Q0.0 1.3 33.3 1.6Q66.7 1.9 100.0 2.2Q133.3 2.5 166.7 2.0Q200.0 1.4 233.3 1.5Q266.7 1.6 300.0 1.9Q333.3 2.2 366.7 2.5Q400.0 2.7 433.3 2.4Q466.7 2.1 500.0 2.0Q533.3 1.8 566.7 2.3L600.0 2.8' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  --trait-v: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 400' preserveAspectRatio='none'%3E%3Cpath d='M1.3 0.0Q1.3 0.0 1.9 28.6Q2.6 57.1 2.1 85.7Q1.7 114.3 1.5 142.9Q1.4 171.4 1.4 200.0Q1.4 228.6 1.5 257.1Q1.7 285.7 2.1 314.3Q2.5 342.9 2.0 371.4L1.5 400.0' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  --cadre:
+    var(--trait-h) 0 9px / 100% 4px no-repeat,
+    var(--trait-h) 0 calc(100% - 9px) / 100% 4px no-repeat,
+    var(--trait-v) 9px 0 / 4px 100% no-repeat,
+    var(--trait-v) calc(100% - 9px) 0 / 4px 100% no-repeat;
 }
 
-/* Titres : petites majuscules + espacement marqué */
-h1,
-h2,
-h3 {
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+/* ── Papier ─────────────────────────────────────────────────────────────── */
+.stApp::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  background:
+    radial-gradient(
+      ellipse at 55% 50%,
+      transparent 55%,
+      rgb(150 100 40 / 0.16) 100%
+    ),
+    url("/app/static/oeuvres/papier.jpg") 0 0 / 512px;
+}
+[data-testid="stHeader"] {
+  background: transparent;
+}
+[data-testid="stLayoutWrapper"]:has(> .st-key-suivi_variante) {
+  position: absolute;
+}
+[data-testid="stMainBlockContainer"] {
+  padding: 3rem clamp(1rem, 3vw, 3rem) 6rem;
 }
 
-/* Onglets de navigation */
-button[data-baseweb="tab"] {
-  letter-spacing: 0.05em;
+/* Accueil : tout tient dans la fenêtre */
+[data-testid="stMainBlockContainer"]:not(:has(.st-key-boussole)) {
+  padding-bottom: 1rem;
 }
 
-/* ── Suppression des conteneurs natifs ─────────────────── */
-[data-testid="stForm"],
-[data-testid="stExpander"],
-.stCheckbox,
-div[data-testid="stVerticalBlock"] > div {
-  border: none !important;
-  background-color: transparent !important;
-  box-shadow: none !important;
+/* ── Écriture ───────────────────────────────────────────────────────────── */
+.stApp {
+  font-synthesis: none;
+}
+.stApp :is(h1, h2, h3, h4, h5, h6),
+.plume {
+  font-family: Plume, cursive;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.15;
+}
+.stApp .plume {
+  font-size: 1.75rem;
+}
+.stApp strong {
+  font-weight: 400;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.stApp
+  :is(
+    [data-testid="stCaptionContainer"],
+    [data-testid="stCaptionContainer"] *
+  ) {
+  color: inherit;
+  opacity: 1;
+}
+.stApp [data-testid="stCaptionContainer"] {
+  font-size: 0.95rem;
+}
+[data-testid="stMetricValue"] {
+  font-size: 2.4rem;
 }
 
-/* Inputs minimalistes — CSS variables héritées du thème Streamlit actif */
-.stTextInput > div > div > input,
-.stTextArea textarea,
-.stNumberInput input {
-  background-color: var(--secondary-background-color) !important;
-  border: 1px solid var(--primary-color) !important;
-  color: var(--text-color) !important;
-  border-radius: 4px !important;
+/* ── Mots à la place des icônes ─────────────────────────────────────────── */
+[data-testid="stIconMaterial"],
+[data-testid="stHeaderActionElements"],
+[data-testid="stMetricDelta"] svg,
+[data-testid="stAlertDynamicIcon"],
+[data-testid="stDateInputCalendarButton"],
+.stApp .modebar-container,
+.stApp
+  button:is(
+    [aria-label="Open"],
+    [aria-label^="Remove "],
+    [aria-label="Clear all"],
+    [aria-label="Close"],
+    [aria-label^="Help for"]
+  )
+  svg,
+[data-testid="stMainMenuButton"] svg,
+[data-testid="stElementToolbarButton"] svg {
+  display: none !important;
+}
+.stApp button[aria-label="Open"]::after {
+  content: "choisir";
+}
+.stApp button[aria-label^="Remove "]::after {
+  content: "ôter";
+}
+.stApp button[aria-label="Clear all"]::after {
+  content: "vider";
+}
+button[aria-label="Close"]::after {
+  content: "Fermer";
+}
+.stApp button[aria-label^="Help for"]::after {
+  content: "note";
+}
+[data-testid="stMainMenuButton"]::after {
+  content: "Réglages";
+}
+.stApp :is([data-testid="stMainMenuButton"]) {
+  background: var(--feuille);
+}
+.stApp
+  button:is(
+    [aria-label="Open"],
+    [aria-label^="Remove "],
+    [aria-label="Clear all"],
+    [aria-label^="Help for"]
+  ) {
+  width: auto;
+  min-width: 24px;
+  min-height: 24px;
+  padding-inline: 0.25rem;
+  font-size: 0.9rem;
+}
+:is([data-testid="stMainMenuButton"], button[aria-label="Close"]) {
+  width: auto !important;
+  min-height: 44px;
+  padding-inline: 0.5rem;
+  font-size: 1rem;
+  color: var(--encre) !important;
+  opacity: 1;
+  visibility: visible;
+}
+[data-testid="stExpander"] summary::after {
+  content: "ouvrir";
+  margin-left: auto;
+  padding-left: 1rem;
+  font-size: 0.95rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+[data-testid="stExpander"] details[open] > summary::after {
+  content: "fermer";
+}
+/* Menu « Réglages » : Streamlit ne le traduit pas */
+[data-testid="stMainMenuPopover"],
+[role="listbox"] {
+  border: 1px solid var(--filet);
+  box-shadow: none;
+}
+[data-testid="stMainMenuPopover"] button svg {
+  display: none;
+}
+[data-testid^="stMainMenuItem-"],
+[data-testid^="stMainMenuItem-"] [data-testid="stMainMenuItemLabel"] {
+  font-size: 0;
+  min-height: 44px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+[data-testid^="stMainMenuItem-"] > span {
+  display: none !important;
+}
+[data-testid^="stMainMenuItem-"]::after {
+  font-size: 1rem;
+}
+[data-testid^="stMainMenuItem-theme"]::after {
+  text-underline-offset: 5px;
+}
+[data-testid^="stMainMenuItem-theme"][aria-checked="true"]::after {
+  text-decoration: underline double;
+}
+[data-testid="stMainMenuItem-theme-System"]::after {
+  content: "Auto";
+}
+[data-testid="stMainMenuItem-theme-Light"]::after {
+  content: "Clair";
+}
+[data-testid="stMainMenuItem-theme-Dark"]::after {
+  content: "Sombre";
+}
+[data-testid="stMainMenuItem-print"],
+[data-testid="stMainMenuItem-recordScreencast"] {
+  display: none;
+}
+.choix-habillage {
+  display: flex;
+}
+.choix-habillage button {
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+  text-underline-offset: 5px;
+}
+.choix-habillage button[aria-checked="true"] {
+  text-decoration: underline double;
+}
+.choix-habillage button:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
+/* La barre d'outils des tableaux n'est faite que d'icônes ; tri, recherche (Ctrl+F) et copie restent au clavier */
+[data-testid="stElementToolbar"] {
+  display: none;
 }
 
-/* Respiration des blocs horizontaux */
-[data-testid="stHorizontalBlock"] {
-  gap: 2rem !important;
+/* ── Boutons : des mots soulignés à la plume ────────────────────────────── */
+.stApp
+  :is(
+    [data-testid^="stBaseButton-secondary"],
+    [data-testid^="stBaseButton-primary"],
+    [data-testid^="stBaseLinkButton"]
+  ) {
+  position: relative;
+  width: fit-content;
+  min-height: 44px;
+  padding: 0 0.25rem 4px;
+  border: 0;
+  background: transparent;
+  color: var(--encre);
+  box-shadow: none;
+}
+.stApp
+  :is(
+    [data-testid^="stBaseButton-secondary"],
+    [data-testid^="stBaseButton-primary"],
+    [data-testid^="stBaseLinkButton"]
+  )::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 5px;
+  height: 4px;
+  background: currentColor;
+  mask: var(--trait-h) 0 0 / 100% 100% no-repeat;
+}
+.stApp :is([data-testid^="stBaseButton-primary"], [data-testid$="FormSubmit"]),
+.stApp [data-testid^="stBaseButton-primary"] p,
+.stApp [data-testid$="FormSubmit"] p {
+  font-family: Plume, cursive;
+  font-size: 1.6rem;
+  line-height: 1;
+}
+.stApp
+  :is(
+    [data-testid^="stBaseButton-primary"],
+    [data-testid$="FormSubmit"]
+  )::after {
+  inset: auto 0 0;
+  height: 9px;
+  mask-image: var(--trait-souligne);
+}
+.stApp
+  :is([data-testid^="stBaseButton"], [data-testid^="stBaseLinkButton"]):hover {
+  color: var(--accent);
+  background: transparent;
+}
+.stApp button:disabled {
+  opacity: 0.55;
+}
+.stApp :is(button, a, input, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* ── Choix actif : entouré à la plume ───────────────────────────────────── */
+[data-testid="stTab"][aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 2px -2px;
+  background: var(--encre);
+  mask: var(--trait-ovale) 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+[data-testid="stTab"] {
+  position: relative;
+  min-height: 44px;
+  padding-inline: 1rem;
+  background: transparent;
+  color: var(--encre);
+}
+[data-testid="stTab"] p {
+  font-size: 1.1rem;
+}
+[data-testid="stTabs"] [role="tablist"] {
+  gap: 0.5rem;
+  border: 0;
+  padding-bottom: 2px;
+}
+[data-testid="stTabs"] button:has(> svg),
+[data-testid="stTabs"]
+  button:has([data-testid="stIconMaterial"]):not([data-testid^="stBase"]) {
+  display: none;
+}
+[data-testid="stTabs"]
+  :is(
+    .react-aria-SelectionIndicator,
+    [data-baseweb="tab-highlight"],
+    [data-baseweb="tab-border"]
+  ) {
+  display: none;
+}
+
+/* ── Champs : une ligne à remplir ───────────────────────────────────────── */
+.stApp
+  :is(
+    [data-testid="stTextInputRootElement"],
+    [data-testid="stTextAreaRootElement"],
+    [data-testid="stNumberInputContainer"],
+    [data-testid="stDateInputField"],
+    [data-testid="stSelectbox"] [role="group"],
+    [data-testid="stMultiSelect"] [role="group"]:has(> button),
+    [data-testid="stTimeInputTimeDisplay"]
+  ) {
+  border: 0;
+  border-bottom: 1px solid var(--encre);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.stApp :is(input, textarea) {
+  background: transparent !important;
+  color: var(--encre);
+}
+.stApp ::placeholder {
+  color: var(--encre) !important;
+  opacity: 0.75;
+}
+.stApp [data-testid="stMultiSelectTagsContainer"] [role="group"] {
+  background: transparent;
+  color: var(--encre);
+  border: 0;
+}
+.stApp [data-testid="stMultiSelectTagsContainer"] [data-tag] {
+  background: transparent;
+  color: var(--encre);
+  border: 1px solid var(--filet);
+}
+[data-testid="stToast"] {
+  border: 1px solid var(--filet);
+  box-shadow: none;
+}
+[data-testid="stToast"] button svg {
+  display: none;
+}
+[data-testid="stToast"] button {
+  color: inherit !important;
+}
+
+[data-testid="stTimeInput"] [role="group"] {
+  border: 0;
+  background: transparent;
+}
+
+[data-testid="stDateInputField"] {
+  padding-inline: 0;
+}
+
+/* Choix exclusifs : le mot retenu est entouré, sans pastille */
+[data-testid="stRadioOption"] {
+  position: relative;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding-inline: 0.9rem;
+}
+[data-testid="stRadioOption"] > div > div:first-child {
+  display: none;
+}
+[data-testid="stRadioOption"][data-selected]::after {
+  content: "";
+  position: absolute;
+  inset: 4px 0;
+  background: var(--encre);
+  mask: var(--trait-ovale) 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+[data-testid="stRadioOption"]:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+}
+[data-testid^="stNumberInputStep"] {
+  color: var(--encre);
+  background: transparent;
+}
+[data-testid^="stNumberInputStep"] svg {
+  display: none;
+}
+[data-testid="stNumberInputStepDown"]::after {
+  content: "\2212";
+}
+[data-testid="stNumberInputStepUp"]::after {
+  content: "+";
+}
+
+/* ── Feuillets : quatre traits de construction qui dépassent aux angles ─── */
+.stApp
+  :is(
+    [class*="st-key-feuillet"],
+    [data-testid="stAlertContainer"],
+    [data-testid="stForm"]
+  ) {
+  position: relative;
+  border: 0;
+  background: transparent;
+  color: var(--encre);
+  padding: 1.5rem;
+}
+.stApp
+  :is(
+    [class*="st-key-feuillet"],
+    [data-testid="stAlertContainer"],
+    [data-testid="stForm"]
+  )::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--encre);
+  opacity: 0.7;
+  mask: var(--cadre);
+  pointer-events: none;
+}
+[data-testid="stAlertContainer"] * {
+  color: inherit;
+}
+[data-testid="stExpander"] details {
+  border: 0;
+  border-bottom: 1px solid var(--filet);
+  background: transparent;
+}
+[data-testid="stExpander"] summary {
+  min-height: 44px;
+  padding-inline: 0;
+  background: transparent !important;
+}
+.stApp hr {
+  height: 4px;
+  border: 0;
+  background: var(--encre);
+  opacity: 0.6;
+  mask: var(--trait-h) 0 0 / 100% 100% no-repeat;
+}
+
+/* ── Barre du haut : « DynaStasie » et « Focus », à côté du menu « Réglages » ─ */
+.st-key-barre {
+  flex-wrap: nowrap;
+  position: fixed;
+  z-index: 999991;
+  top: 0.95rem;
+  left: clamp(0.5rem, 2.4vw, 2.5rem);
+  right: 8rem;
+  width: auto;
+  align-items: center;
+  pointer-events: none;
+}
+.st-key-barre a {
+  pointer-events: auto;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  background: var(--feuille) !important;
+}
+.st-key-barre a p {
+  font-size: 1rem;
+  color: var(--encre);
+}
+.st-key-barre > :first-child a p {
+  font:
+    2.2rem/1 Plume,
+    cursive;
+}
+.st-key-barre a:hover p {
+  color: var(--accent);
+}
+
+/* ── Boussole : le dessin en petit, à droite du titre des pages ─────────── */
+.st-key-boussole {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+[data-testid="stMainBlockContainer"]:has(.st-key-boussole)
+  [data-testid="stHeading"]:has(h2) {
+  min-height: 150px;
+  padding-right: 340px;
+  display: flex;
+  align-items: flex-end;
+}
+.vitruve.vitruve-reduit {
+  --repli: 0;
+  --fond: 0;
+  --vers-x: -10px;
+  --vers-y: -141px;
+  --petit: 0.3; /* position et taille du médaillon */
+  position: fixed;
+  z-index: 999992;
+  top: 3.5rem;
+  right: clamp(1rem, 3vw, 3rem);
+  width: 330px;
+  height: 210px;
+  pointer-events: none;
+  transform-origin: 165px 112px;
+  transform: translate(
+      calc(var(--repli) * var(--vers-x)),
+      calc(var(--repli) * var(--vers-y))
+    )
+    scale(calc(1 - var(--repli) * (1 - var(--petit))));
+}
+.vitruve-reduit :is(.vitruve-nom, .vitruve-retour) {
+  pointer-events: auto;
+}
+.vitruve-reduit .vitruve-noms {
+  opacity: calc(1 - var(--repli) * 2.5);
+}
+.vitruve-reduit .vitruve-noms[inert] {
+  visibility: hidden;
+}
+.vitruve-fond {
+  position: absolute;
+  inset: -14px -18px;
+  background: var(--feuille);
+  opacity: var(--fond);
+}
+.vitruve-fond::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--encre);
+  opacity: 0.7;
+  mask: var(--cadre);
+}
+.vitruve-lecture {
+  stroke-width: 7;
+  stroke-dasharray: 1;
+  opacity: var(--repli);
+}
+/* La barre du haut devient opaque et son trait se tire quand la page défile */
+[data-testid="stHeader"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--feuille);
+  opacity: var(--defile, 0);
+  pointer-events: none;
+}
+[data-testid="stHeader"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -2px;
+  height: 4px;
+  background: var(--encre);
+  opacity: 0.6;
+  mask: var(--trait-h) 0 0 / 100% 100% no-repeat;
+  clip-path: inset(0 calc(100% - var(--defile, 0) * 100%) 0 0);
+  pointer-events: none;
+}
+.stApp .vitruve-reduit .plume {
+  font-size: 1.35rem;
+}
+.vitruve-reduit .vitruve-nom {
+  z-index: 1;
+  min-height: 32px;
+  padding: 0 0.5rem;
+}
+.vitruve-nom[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: -2px -6px;
+  background: currentColor;
+  mask: var(--trait-ovale) 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.vitruve-retour {
+  position: absolute;
+  inset: 25px 78px 11px;
+  border-radius: 50%;
+}
+
+/* ── Feuillet du jour, registre de second-brain ─────────────────────────── */
+.stApp ul:is(.jour, .registre) {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+}
+.stApp ul.jour li {
+  margin: 0 0 0.35rem;
+  padding-left: 1rem;
+  text-indent: -1rem;
+  overflow-wrap: anywhere;
+}
+.stApp ul.jour li::before {
+  content: "\2013\00a0\00a0";
+}
+.stApp ul.jour li.alerte {
+  color: light-dark(#8f2a17, #e8927a);
+}
+.stApp ul.registre li {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--filet);
+  font-size: 1rem;
+}
+.stApp ul.registre small {
+  display: block;
+  font-size: 0.9rem;
+}
+
+/* ── Focus : l'autre face du dessin ─────────────────────────────────────── */
+.barre-focus {
+  position: fixed;
+  z-index: 999992;
+  top: 0.75rem;
+  left: calc(clamp(0.5rem, 2.4vw, 2.5rem) + 9.9rem);
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 0;
+  background: var(--feuille);
+  color: var(--encre);
+  font: inherit;
+  cursor: pointer;
+}
+.barre-focus:hover {
+  color: var(--accent);
+}
+.vitruve-focus .vitruve-nom {
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  line-height: 1.1;
+}
+.vitruve-focus .vitruve-score {
+  font-size: 1rem;
+}
+.vitruve-horloge [data-cle="TEMPS"] .vitruve-score {
+  font-size: 1.6rem;
+}
+.vitruve-horloge [data-cle="TERMINER"] {
+  text-decoration: underline double 1px;
+  text-underline-offset: 6px;
+}
+.vitruve-focus .vitruve-pause {
+  display: none;
+}
+.vitruve-reduit.vitruve-focus {
+  translate: 0 2.4rem;
+}
+.stApp .vitruve-reduit.vitruve-focus .plume {
+  font-size: 1.2rem;
+}
+.vitruve-reduit.vitruve-focus:not(.vitruve-horloge) .vitruve-score {
+  display: none;
+}
+.vitruve-reduit.vitruve-focus .vitruve-fond {
+  inset: -2.6rem -18px -2.8rem;
+}
+.vitruve-horloge.vitruve-reduit [data-cle="TEMPS"] .vitruve-score {
+  font-size: 1.2rem;
+}
+
+/* Le dessin lui-même se clique : le mot visé s'allume, celui du cœur n'apparaît qu'au survol */
+.vitruve-vise {
+  cursor: pointer;
+}
+.vitruve-nom.vise {
+  color: var(--accent);
+}
+.vitruve-coeur {
+  position: absolute;
+  z-index: 1;
+  translate: -50% -50%;
+  padding: 0 0.5rem;
+  background: var(--feuille);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.vitruve-coeur.vise {
+  opacity: 1;
+}
+
+/* ── Dessin de l'accueil (static/vitruve.js) ────────────────────────────── */
+.vitruve {
+  position: relative;
+  height: clamp(340px, calc(100vh - 6rem), 880px);
+  color: var(--encre);
+}
+.vitruve-toile,
+.vitruve-fils {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.vitruve-fils {
+  pointer-events: none;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.2;
+}
+.vitruve button {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.vitruve-nom {
+  position: absolute;
+  translate: -50% -50%;
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.25rem 0.4rem;
+}
+.vitruve-nom:hover .plume {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+.vitruve-score {
+  font-size: calc(1.25rem * var(--echelle, 1));
+}
+.stApp .vitruve:not(.vitruve-reduit) .plume {
+  font-size: calc(1.75rem * var(--echelle, 1));
+}
+.vitruve-pause {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 640px) {
+  [data-testid="stMainBlockContainer"] {
+    padding-top: 4.5rem;
+  }
+  .barre-focus {
+    left: calc(0.5rem + 7.2rem);
+    padding-inline: 0.25rem;
+  }
+  .stApp .vitruve.vitruve-focus:not(.vitruve-horloge, .vitruve-reduit) .plume {
+    font-size: 1.35rem;
+  }
+  .vitruve-focus:not(.vitruve-horloge) .vitruve-score {
+    display: none;
+  }
+  .st-key-barre {
+    right: 6rem;
+    gap: 0.25rem;
+  }
+  .st-key-barre > * {
+    flex-shrink: 0;
+  }
+  .st-key-barre > :first-child a p {
+    font-size: 1.75rem;
+  }
+  .st-key-barre a {
+    padding-inline: 0.25rem;
+  }
+  .stApp ul.registre li {
+    grid-template-columns: 5.5rem 1fr;
+  }
+  [data-testid="stToast"] {
+    max-width: calc(100vw - 2rem);
+  }
+  .stApp .st-key-boussole {
+    position: relative;
+    flex: none;
+    width: 100%;
+    height: 210px;
+    min-height: 210px;
+  }
+  .stApp [data-testid="stLayoutWrapper"]:has(> .st-key-boussole) {
+    flex: none;
+    height: 210px;
+  }
+  .vitruve.vitruve-reduit {
+    --vers-x: calc(50vw - 121px);
+    --vers-y: -138px;
+    --petit: 0.25;
+    right: auto;
+    left: calc(50vw - 165px);
+  }
+  [data-testid="stMainBlockContainer"]:has(.st-key-boussole)
+    [data-testid="stHeading"]:has(h2) {
+    min-height: 0;
+    padding-right: 0;
+  }
+  .vitruve {
+    height: 470px;
+  }
+  .stApp .vitruve:not(.vitruve-reduit, .vitruve-focus) .plume {
+    font-size: 1.5rem;
+  }
+  .stApp h2 {
+    font-size: 2.6rem;
+  }
+}
+
+/* ── Survol : la lumière suit la plume ──────────────────────────────────── */
+.vitruve-detacher {
+  position: absolute;
+  right: 4.5rem;
+  bottom: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: inherit !important;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.vitruve:is(.vitruve-focus, .vitruve-etroit) .vitruve-detacher {
+  display: none;
+}
+.vitruve-etroit .vitruve-pause {
+  right: auto;
+  left: 50%;
+  translate: -50% 0;
+}
+@media (min-width: 641px) {
+  /* fenêtre réduite : le dessin rétrécit, il ne passe pas sous le feuillet */
+  [data-testid="stHorizontalBlock"]:has(.st-key-feuillet_jour) {
+    flex-wrap: nowrap;
+  }
+  [data-testid="stHorizontalBlock"]:has(.st-key-feuillet_jour)
+    > [data-testid="stColumn"] {
+    min-width: 0;
+  }
+  [data-testid="stHorizontalBlock"]
+    > [data-testid="stColumn"]:has(.st-key-feuillet_jour) {
+    min-width: 12.5rem;
+  }
+}
+.st-key-feuillet_jour button p {
+  white-space: nowrap;
+}
+@property --lueur {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --sx {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --sy {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@media (hover: hover) {
+  /* Titre d'une seule couleur : un halo l'éclaire sous la souris, puis s'éteint lentement */
+  .stApp
+    :is(h2, h3, h4, .plume, .st-key-barre a p):not(:has([style*="color"])):not(
+      [style*="color"]
+    ) {
+    --clair: light-dark(#c96a00, #ffd98a);
+    background: radial-gradient(
+        5.5rem circle at var(--sx) var(--sy),
+        color-mix(
+          in srgb,
+          var(--clair) calc(var(--lueur) * 100%),
+          currentColor
+        ),
+        currentColor 100%
+      )
+      text;
+    -webkit-text-fill-color: transparent;
+    transition:
+      --lueur 1.1s ease-out,
+      --sx 0.18s ease-out,
+      --sy 0.18s ease-out;
+  }
+  .stApp :is(h2, h3, h4, .plume, .st-key-barre a p):hover {
+    --lueur: 1;
+    transition:
+      --lueur 0.12s,
+      --sx 0.18s ease-out,
+      --sy 0.18s ease-out;
+  }
+  /* Onglet : l'ovale se trace au survol. Boutons et noms : le trait se tire */
+  [data-testid="stTab"]:not([aria-selected="true"])::after {
+    content: "";
+    position: absolute;
+    inset: 2px -2px;
+    background: var(--accent);
+    opacity: 0.6;
+    mask: var(--trait-ovale) 0 0 / 100% 100% no-repeat;
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 0.35s ease-out;
+    pointer-events: none;
+  }
+  [data-testid="stTab"]:hover::after {
+    clip-path: inset(0);
+  }
+  .stApp
+    :is(
+      [data-testid^="stBaseButton-secondary"],
+      [data-testid^="stBaseButton-primary"]
+    ):hover::after {
+    animation: tirer 0.4s ease-out;
+  }
+  .vitruve-nom:hover .plume {
+    text-decoration: none;
+  }
+  button.vitruve-nom:not([aria-current], [data-cle="TERMINER"])::after {
+    content: "";
+    position: absolute;
+    inset: auto 0.3rem 0;
+    height: 4px;
+    background: var(--accent);
+    mask: var(--trait-h) 0 0 / 100% 100% no-repeat;
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 0.35s ease-out;
+  }
+  button.vitruve-nom:is(:hover, .vise)::after {
+    clip-path: inset(0);
+  }
+  .stApp ul.registre li {
+    transition:
+      padding-left 0.25s ease-out,
+      border-color 0.25s;
+  }
+  .stApp ul.registre li:hover {
+    padding-left: 0.5rem;
+    border-color: var(--accent);
+  }
+}
+@keyframes tirer {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stApp *,
+  .stApp *::after {
+    transition-duration: 0s !important;
+  }
+  .stApp button::after {
+    animation: none !important;
+  }
+}
+
+/* ── Défilement : la plume écrit ce qui entre à l'écran ─────────────────────
+   Lié à la position, pas au temps : rien ne rejoue quand Streamlit relance la page.
+   Fini à 80 px du bas, moins que la marge de fin de page. Navigateur sans view() : tout est affiché. */
+@supports (animation-timeline: view()) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    @keyframes ecrire {
+      from {
+        clip-path: inset(-30% 100% -30% -2%);
+      }
+      to {
+        clip-path: inset(-30% -5% -30% -2%);
+      }
+    }
+    @keyframes poser {
+      from {
+        opacity: 0.15;
+        translate: 0 14px;
+      }
+      to {
+        opacity: 1;
+        translate: 0 0;
+      }
+    }
+    [data-testid="stMain"]
+      :is(
+        h3,
+        h4,
+        hr,
+        .registre li,
+        [data-testid="stElementContainer"]:has([data-testid="stPlotlyChart"]),
+        [data-testid="stExpander"],
+        [data-testid="stElementContainer"]:has([data-testid="stDataFrame"])
+      ) {
+      animation: ecrire linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry calc(100% + 80px);
+    }
+    [data-testid="stMain"]
+      :is(
+        .registre li,
+        [data-testid="stExpander"],
+        [data-testid="stElementContainer"]:has([data-testid="stDataFrame"])
+      ) {
+      animation-name: poser;
+      animation-range: entry 0% entry 80px;
+    }
+    /* Le conteneur, pas le graphique : il a son propre défilement, view() suivrait celui-là */
+    [data-testid="stMain"]
+      [data-testid="stElementContainer"]:has([data-testid="stPlotlyChart"]) {
+      animation-range: entry 10% entry 90%;
+    }
+  }
 }

@@ -28,7 +28,6 @@ class Command:
 class Pilier:
     key: str  # code technique stable (config/user.toml, tags de focus)
     label: str  # libellé de la page dans la navigation
-    icon: str
     url_path: str
     render: Callable[[dict | None], None]  # reçoit la semaine courante (ou None)
     sync: Command | None = None  # commande de synchronisation propre au pilier

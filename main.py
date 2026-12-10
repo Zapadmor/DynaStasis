@@ -62,7 +62,11 @@ def main() -> int:
         from src.database.connection import init_db
 
         init_db()  # idempotent : base fraîche (timer lancé avant la première ouverture de l'app)
-        return exit_code(run_all(only=only, timeout=args.timeout, skip=skip))
+        code = exit_code(run_all(only=only, timeout=args.timeout, skip=skip))
+        from src.services.semaines import actualiser
+
+        actualiser()
+        return code
 
     if cmd == "init-db":
         from src.database.connection import init_db

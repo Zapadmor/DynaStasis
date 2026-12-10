@@ -20,7 +20,12 @@ def reseau_coupe(monkeypatch):
 
     monkeypatch.setattr(socket.socket, "connect", interdit)
     monkeypatch.setattr(socket, "getaddrinfo", interdit)
-    for var in ("INTERVALS_ICU_API_KEY", "STRAVA_CLIENT_ID", "SAMSUNG_ADB_HOST", "CALENDAR_SRC"):
+    for var in (
+        "INTERVALS_ICU_API_KEY",
+        "STRAVA_CLIENT_ID",
+        "SAMSUNG_ADB_HOST",
+        "SECOND_BRAIN_EXPORT",
+    ):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("DYNASTASIS_ENV_FILE", "/inexistant/secrets.env")
 
@@ -37,7 +42,8 @@ def test_application_complete_sur_base_vide(db):
 def test_application_complete_sur_base_de_demo(demo_db):
     at = AppTest.from_file(UI_MAIN, default_timeout=60).run()
     _verifie(at)
-    assert at.metric  # le tableau de bord affiche des indicateurs
+    assert any("Rang " in str(m.value) for m in at.markdown)  # feuillet du jour
+    assert "Ouvrir le journal" in [b.label for b in at.button]
 
 
 def test_aucun_widget_externe_par_defaut(db):

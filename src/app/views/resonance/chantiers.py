@@ -6,11 +6,11 @@ import html
 
 import streamlit as st
 
-from src.app.components import GRAY, PALETTE
+from src.app.components import PALETTE
 from src.core.tz import today_local
 from src.services import npt
 
-_STATUT_COLORS = {"Ouvert": PALETTE["sky_blue"], "En cours": PALETTE["amber"], "Clos": GRAY}
+_STATUT_TEINTES = {"Ouvert": "encre", "En cours": "ocre", "Clos": "gris"}
 _TOUS = "Tous"
 _MOI = "Moi (sans personne)"
 
@@ -56,14 +56,14 @@ def _render_chantiers() -> None:
 
     # ── Liste ────────────────────────────────────────────────────────────────
     for c in visibles:
-        color = _STATUT_COLORS.get(c["statut"], GRAY)
+        color = PALETTE[_STATUT_TEINTES.get(c["statut"], "gris")]
         cible = c["personne"] or "Moi"
         titre = html.escape(c["titre"])
         with st.expander(f"{c['type']} · {c['titre']} — {cible} · {c['statut']}"):
             st.markdown(
                 f'<div style="border-left:3px solid {color};padding:2px 12px;">'
                 f"<strong>{titre}</strong>"
-                f'<span style="font-size:.75rem;opacity:.6;"> · {c["type"]} · {html.escape(cible)}'
+                f'<span style="font-size:.85rem;"> · {c["type"]} · {html.escape(cible)}'
                 f" · {c['nb_entrees']} entrée(s)</span></div>",
                 unsafe_allow_html=True,
             )
@@ -88,7 +88,7 @@ def _render_chantiers() -> None:
                 st.markdown(
                     f'<div style="border-left:2px solid {color}40;padding:6px 12px;'
                     f'margin:4px 0;font-size:.88rem;">'
-                    f'<span style="font-size:.75rem;opacity:.55;">{e["date_entree"]}</span><br>'
+                    f'<span style="font-size:.85rem;5;">{e["date_entree"]}</span><br>'
                     f'<span style="white-space:pre-wrap;">{html.escape(e["contenu"])}</span></div>',
                     unsafe_allow_html=True,
                 )

@@ -47,7 +47,6 @@ def _sources():
 PILIER = Pilier(
     key="FORGE",
     label="Forge",
-    icon=":material/construction:",
     url_path="forge",
     render=render,
     sync=Command("finance", "Résumé financier depuis les exports CSV/XLSX", _sync),

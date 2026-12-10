@@ -219,8 +219,8 @@ function emomBuilder() {
     const n = builder.items.length;
     builder.items.forEach((it, i) => body.append(el("div", { className: "line", style: "margin:4px 0;align-items:center" },
       el("span", { className: "emin", textContent: `Min ${i + 1}` }),
-      el("strong", { style: "flex:1;text-transform:uppercase", textContent: it.name + (it.unit === "sec" ? " (statique)" : "") }),
-      el("button", { className: "x", textContent: "X", onclick: () => { builder.items.splice(i, 1); redraw(); } }))));
+      el("strong", { style: "flex:1", textContent: it.name + (it.unit === "sec" ? " (statique)" : "") }),
+      el("button", { className: "x", textContent: "Ôter", onclick: () => { builder.items.splice(i, 1); redraw(); } }))));
     const sel = el("select");
     optionsFor(sel);
     const slot = el("div");
@@ -325,7 +325,7 @@ function tempoInput(ex, s, label) {
 }
 
 // Superset : chaîne de n exercices voisins partageant un même numéro de groupe.
-// « Lier ↓ » rattache l'exercice suivant au groupe de celui-ci ; « SS n » retire cet exercice du groupe.
+// « Lier » rattache l'exercice suivant au groupe de celui-ci ; « SS n » retire cet exercice du groupe.
 function supersetButtons(ex, i) {
   const next = draft.exercises[i + 1], btns = [];
   if (ex.superset_group) {
@@ -333,7 +333,7 @@ function supersetButtons(ex, i) {
       onclick: () => { ex.superset_group = null; persist(); render(); } }));
   }
   if (next && !next.block && !ex.block && !(ex.superset_group && next.superset_group === ex.superset_group)) {
-    btns.push(el("button", { className: "t", textContent: "Lier ↓", title: "Enchaîner avec l'exercice suivant (superset)",
+    btns.push(el("button", { className: "t", textContent: "Lier", title: "Enchaîner avec l'exercice suivant (superset)",
       onclick: () => {
         const g = ex.superset_group || next.superset_group || Math.max(0, ...draft.exercises.map((e) => e.superset_group || 0)) + 1;
         const ancien = next.superset_group;
@@ -396,7 +396,7 @@ function exerciseCard(ex, i) {
       el("button", { className: "ok" + (s.completed ? " on" : ""), textContent: "OK", "aria-label": "Valider la série", onclick: () => toggleDone(ex, s) })));
     if (!estStatique(ex) && (ex.showTempo || s.tempo)) card.append(tempoInput(ex, s, label));
   });
-  card.append(el("button", { className: "add", textContent: "+ Ajouter une série", onclick: () => {
+  card.append(el("button", { className: "add", textContent: "Ajouter une série", onclick: () => {
     const last = ex.sets[ex.sets.length - 1];
     const nouvelle = { set_type: "N", weight_kg: last ? last.weight_kg : 0, reps: last ? last.reps : 0, rpe: null, completed: false };
     if (last && last.tempo) nouvelle.tempo = last.tempo; // le tempo suit la série précédente

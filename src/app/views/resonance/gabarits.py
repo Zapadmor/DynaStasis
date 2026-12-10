@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from src.app.components import GRAY, PALETTE
-
 # ─────────────────────────────────────────────────────────────────────────────
 # CONSTANTES
 # ─────────────────────────────────────────────────────────────────────────────
@@ -32,7 +30,7 @@ _TRIM_PARTIES = [
     {
         "key": "p1",
         "title": "Partie 1 — Bilan & Prise de Conscience",
-        "color": PALETTE["amber"],
+        "teinte": "ocre",
         "champs": [
             (
                 "p1_accomplissements",
@@ -57,7 +55,7 @@ _TRIM_PARTIES = [
     {
         "key": "p2",
         "title": "Partie 2 — Vision & Intentions",
-        "color": PALETTE["blue_green"],
+        "teinte": "vert_de_gris",
         "champs": [
             (
                 "p2_direction",
@@ -85,7 +83,7 @@ _TRIM_PARTIES = [
     {
         "key": "p3",
         "title": "Partie 3 — Concrétisation & Obstacles",
-        "color": PALETTE["sky_blue"],
+        "teinte": "encre",
         "champs": [
             (
                 "p3_concretisation",
@@ -112,7 +110,7 @@ _TRIM_PARTIES = [
     {
         "key": "p4",
         "title": "Partie 4 — Règles du Système",
-        "color": GRAY,
+        "teinte": "gris",
         "champs": [
             (
                 "p4_solutions",
@@ -144,7 +142,7 @@ _ANNUEL_MODULES = [
             "Évaluer la disponibilité physiologique, la capacité de récupération et les "
             "mécanismes d'adaptation face au stress chronique (charge allostatique)."
         ),
-        "color": PALETTE["blue_green"],
+        "teinte": "vert_de_gris",
         "indicators": [
             (
                 "m1_note_recuperation",
@@ -193,7 +191,7 @@ _ANNUEL_MODULES = [
             "Distinguer les accomplissements motivés par la recherche de statut externe "
             "(désir mimétique) de ceux portés par vos moteurs intrinsèques profonds."
         ),
-        "color": PALETTE["amber"],
+        "teinte": "ocre",
         "indicators": [
             (
                 "m2_note_flow",
@@ -250,7 +248,7 @@ _ANNUEL_MODULES = [
             "Évaluer la qualité du cercle d'influence, le niveau de sécurité psychologique "
             "et la netteté des limites personnelles (boundaries)."
         ),
-        "color": PALETTE["sky_blue"],
+        "teinte": "encre",
         "indicators": [
             (
                 "m3_note_securite",
@@ -307,7 +305,7 @@ _ANNUEL_MODULES = [
             "Mesurer la capacité à transformer les erreurs en apprentissages structurés "
             "sans basculer dans le déni externe ou la dévalorisation personnelle."
         ),
-        "color": GRAY,
+        "teinte": "gris",
         "indicators": [
             (
                 "m4_note_locus",
@@ -365,7 +363,7 @@ _ANNUEL_M5 = {
         "Convertir les prises de conscience en architectures comportementales concrètes "
         "selon la théorie de l'autodétermination et les habitudes atomiques."
     ),
-    "color": PALETTE["tiger"],
+    "teinte": "sanguine",
     "piliers": [
         ("m5_autonomie_objectif", "m5_autonomie_indicateur", "Autonomie (ma liberté de choix)"),
         (

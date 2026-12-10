@@ -36,7 +36,8 @@ def _render_history(
     hdr_col, sync_col = st.columns([5, 2])
     with hdr_col:
         if st.button(
-            f"HISTORIQUE  ({len(sessions)})  {'▾' if is_open else '▸'}", key="workout_hist_toggle"
+            f"{'Fermer' if is_open else 'Ouvrir'} l'historique ({len(sessions)})",
+            key="workout_hist_toggle",
         ):
             st.session_state[show_key] = not is_open
             st.rerun()

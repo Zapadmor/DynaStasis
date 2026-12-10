@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>DynaStasie</title>
+<!-- Cadran de bureau : page affichée par scripts/cadran.py dans une fenêtre ronde et transparente. -->
+<style>
+@font-face{font-family:Plume;src:url(habillage/fonts/BilboSwashCaps-Regular.woff2)}
+@font-face{font-family:Fell;src:url(habillage/fonts/IMFellEnglish-Regular.woff2)}
+@font-face{font-family:Fell;src:url(habillage/fonts/EBGaramond-500.woff2);unicode-range:U+30-39}
+:root{color-scheme:light;--feuille:#f1e6cc;--encre:#3a1f0d;--accent:#8a5a12;--trait-h:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 4' preserveAspectRatio='none'%3E%3Cpath d='M0 1.3Q66 1.9 100 2.2T200 1.4T300 1.9T400 2.7T500 2T600 2.8' fill='none' stroke='%23000' stroke-width='1.2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")}
+:root.sombre{color-scheme:dark;--feuille:#14110d;--encre:#efe6d3;--accent:#d9bb85}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:transparent;color:var(--encre);font:16px/1.15 Fell,serif;user-select:none;-webkit-user-select:none;cursor:default}
+/* --repli : 1 médaillon dans un coin de la fenêtre, 0 cadran déployé au centre */
+#cadran{--repli:1;--cx:1;--cy:1;position:absolute;inset:0;transform:translate(calc(var(--repli)*var(--cx)*105px),calc(var(--repli)*var(--cy)*105px))}
+#disque{position:absolute;left:50%;top:50%;width:calc(326px - var(--repli)*208px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:var(--feuille);border:1px solid color-mix(in srgb,var(--encre) 45%,transparent);overflow:hidden}
+#disque::after{content:"";position:absolute;inset:0;background:url(habillage/oeuvres/papier.jpg) 0 0/512px;mix-blend-mode:multiply}
+#dessin{position:absolute;inset:0;transform:scale(calc(1 - var(--repli)*.4))}
+.vitruve{position:absolute;inset:0}
+.vitruve-toile,.vitruve-fils{position:absolute;inset:0;width:100%;height:100%}
+.vitruve-fils{pointer-events:none;fill:none;stroke:var(--accent);stroke-width:1.1}
+.vitruve-lecture{stroke-width:5;stroke-dasharray:1}
+.barre-focus,.vitruve-pause{display:none}
+.vitruve-noms{opacity:calc(1 - var(--repli)*2.5)}
+.replie .vitruve-noms{visibility:hidden}
+.vitruve-nom{position:absolute;z-index:2;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;padding:3px 5px;border:0;background:none;color:inherit;font:inherit;white-space:nowrap}
+button.vitruve-nom{cursor:pointer}
+.plume{font:20px/1 Plume,cursive}
+.vitruve-score{font-size:13px}
+.vitruve-horloge [data-cle=TEMPS] .vitruve-score{font-size:22px}
+button.vitruve-nom::after{content:"";position:absolute;inset:auto 4px -1px;height:4px;background:var(--accent);-webkit-mask:var(--trait-h) 0 0/100% 100% no-repeat;mask:var(--trait-h) 0 0/100% 100% no-repeat;clip-path:inset(0 100% 0 0);transition:clip-path .3s ease-out}
+button.vitruve-nom:is(:hover,.vise,:focus-visible,[data-cle=TERMINER])::after{clip-path:inset(0)}
+button:focus-visible{outline:2px solid var(--accent)}
+#figure{position:absolute;z-index:1;left:50%;top:50%;width:170px;height:170px;translate:-50% -50%;border:0;border-radius:50%;background:none;cursor:pointer}
+.vitruve-vise+#figure,.vitruve-vise{cursor:pointer}.vitruve-coeur{position:absolute;z-index:2;translate:-50% -50%;padding:0 5px;background:var(--feuille);pointer-events:none;opacity:0;transition:opacity .2s}.vitruve-coeur.vise{opacity:1}.replie .vitruve-coeur{display:none}.vitruve-nom.vise{color:var(--accent)}
+#fermer{position:absolute;z-index:2;left:50%;top:calc(50% + 142px);translate:-50% -50%;padding:3px 10px;border:0;background:none;color:inherit;font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;opacity:calc(1 - var(--repli)*2.5)}#fermer:hover{color:var(--accent)}.replie #fermer{visibility:hidden}
+#temps{position:absolute;left:50%;top:calc(50% + 47px);translate:-50% -50%;padding:0 5px;border-radius:8px;background:var(--feuille);font-size:15px;white-space:nowrap;opacity:calc(var(--repli)*2 - 1)}
+#temps:empty{display:none}
+#avis{position:absolute;z-index:3;left:50%;top:50%;translate:-50% -50%;width:200px;padding:8px;text-align:center;background:var(--feuille);border:1px solid var(--encre)}
+#avis:empty,.replie #avis{display:none}
+/* Habillage « Ops » */
+.ops{--feuille:#f7f3ea;--encre:#1a1815;--accent:#82641f}.ops.sombre{--feuille:#0b0b0c;--encre:#f5f2ea;--accent:#c6a664}
+.ops #disque::after{display:none}.ops body{font-family:system-ui,sans-serif}
+.ops .plume{font:500 11px/1.3 ui-monospace,monospace;text-transform:uppercase}
+.ops .vitruve-score{font:11px/1.2 ui-monospace,monospace;color:var(--accent)}.ops .vitruve-horloge [data-cle=TEMPS] .vitruve-score{font-size:18px}
+.ops button.vitruve-nom::after{-webkit-mask:none;mask:none;height:1px}
+body{opacity:.85;transition:opacity .3s}body:hover,body.deploye{opacity:1}
+</style>
+</head>
+<body class="replie">
+<div id="cadran"><div id="disque"></div><div id="dessin"><button id="figure" type="button" aria-label="Déployer le cadran"></button></div><button id="fermer" type="button" aria-label="Fermer le cadran">Fermer</button><div id="temps"></div><div id="avis" role="status"></div></div>
+<script type="module" src="cadran.js"></script>
+</body>
+</html>

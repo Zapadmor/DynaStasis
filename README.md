@@ -6,6 +6,10 @@ Streamlit + SQLite, tout reste sur votre machine. Chaque source de données (Int
 
 ![Journal de bord (données fictives)](docs/img/dashboard.png)
 
+![Passage de l'habillage Manuscrit à Ops, puis retour](docs/img/themes.gif)
+
+Navigation, focus et cadran de bureau en images : [l'interface](docs/interface.md).
+
 > Captures générées à partir de la base de démonstration : toutes les données sont fictives.
 
 ---
@@ -56,7 +60,7 @@ python main.py init-db            # crée db/dynastasie.db (base vide)
 python main.py app                # l'interface fonctionne sans aucune source
 ```
 
-1. **Saisie manuelle** : habitudes et chrono focus dans la barre latérale, audit hebdomadaire (page Résonnance), objectifs et projets (page Forge), temps d'écran (`python main.py logos --manual`).
+1. **Saisie manuelle** : chrono focus (mot « Focus », sur le dessin), audit hebdomadaire (page Résonnance), objectifs et projets (page Forge), temps d'écran (`python main.py logos --manual`).
 2. **Personnalisation** : `cp config/user.toml.example config/user.toml` (fuseau horaire, seuils et poids du score, libellés des modes, piliers actifs) — voir [configuration](docs/configuration.md).
 3. **Sources automatiques** (au choix) : copiez `secrets.env.example` vers `~/.config/dynastasie/secrets.env`.
 
@@ -65,7 +69,7 @@ python main.py app                # l'interface fonctionne sans aucune source
 | Intervals.icu | charge (CTL/ATL/TSB), HRV, sommeil, pas, activités | `INTERVALS_ICU_ATHLETE_ID`, `INTERVALS_ICU_API_KEY` | [Réglages → Developer Settings](https://intervals.icu/settings) |
 | Strava | records personnels | `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` (puis `python main.py strava-auth`) | [Créer une application API](https://www.strava.com/settings/api) |
 | Téléphone Android (ADB) | temps d'écran par application | `SAMSUNG_ADB_HOST`, `SAMSUNG_ADB_PORT` | [Débogage sans fil Android](https://developer.android.com/tools/adb#connect-to-a-device-over-wi-fi) |
-| Calendrier Google | emploi du temps intégré | `CALENDAR_SRC` | Google Agenda → Paramètres → *Intégrer l'agenda* |
+| second-brain (`sb`) | tâches et agenda, en lecture (Journal → *Second brain*) | aucun (`scripts/exporter_second_brain.py` sur l'hôte) | voir [configuration](docs/configuration.md#second-brain) |
 | Exports bancaires | patrimoine, transactions, budget | aucun (fichiers dans `data/inbox/`) | exports CSV/XLSX de votre banque |
 
 Le détail est dans [docs/configuration.md](docs/configuration.md).
@@ -111,6 +115,7 @@ Variables utiles : `DYNASTASIS_DB` (chemin de la base), `DYNASTASIS_CONFIG` (che
 
 - [Installation](docs/installation.md) — Docker, local, mise à jour, synchronisation planifiée
 - [Configuration](docs/configuration.md) — `secrets.env`, `user.toml`, contenu de profil
+- [L'interface](docs/interface.md) — habillages, navigation, focus et cadran, en GIF
 - [Les piliers](docs/piliers.md) — ce que mesure chaque page et comment le score est calculé
 - [Architecture](docs/architecture.md) — schéma de données, flux, migrations
 - [FAQ](docs/faq.md)

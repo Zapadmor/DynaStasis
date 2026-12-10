@@ -11,10 +11,11 @@ DynaStasis range la vie hebdomadaire en cinq piliers, chacun une page. Tous sont
 | **Résonnance** | `Résonnance` | audit hebdomadaire, trimestriel et annuel, notes sur les proches |
 | **Système** | `Système` | pauses (gel), synchronisations, thèmes, état de la base, logs, requêtes SQL |
 
-## Saisie quotidienne (barre latérale)
+## Focus (sur le dessin)
 
-- **Chrono focus** : démarrez / arrêtez une session et taguez-la (`FORGE_ENGAGEMENT`, `FORGE_HARDSKILLS`, `FORGE_PRO`, `LOGOS`, `VIGUEUR`, `RESONNANCE`, `SYSTEME`). Une session multi-tags répartit sa durée à parts égales.
-- **Log du jour** : habitudes (lecture, jeûne…). Chaque saisie recalcule les cumuls de la semaine.
+« Focus », sur l'accueil, affiche les sujets autour du dessin : un clic lance la session, « Terminer » l'arrête (voir [l'interface](interface.md#focus)). Tags : `FORGE_ENGAGEMENT`, `FORGE_HARDSKILLS`, `FORGE_PRO`, `LOGOS`, `VIGUEUR`, `RESONNANCE`, `SYSTEME`. Une session multi-tags répartit sa durée à parts égales.
+
+Les cumuls de la semaine se recalculent seuls.
 
 ## Le score hebdomadaire
 
@@ -33,7 +34,7 @@ Les seuils par défaut sont dans `config/user.toml.example`. Les semaines **gel�
 
 ## La journée parfaite
 
-Six critères quotidiens, rang de **S** (6/6) à **D** : sport (ou jour de repos planifié), sommeil, pas, focus selon le mode, focus stratégique, écran distractif sous le seuil ou en baisse par rapport au même jour de la semaine précédente. Le rang du jour s'affiche dans la barre latérale.
+Six critères quotidiens, rang de **S** (6/6) à **D** : sport (ou jour de repos planifié), sommeil, pas, focus selon le mode, focus stratégique, écran distractif sous le seuil ou en baisse par rapport au même jour de la semaine précédente. Le rang du jour s'affiche sur l'accueil.
 
 ## Modes
 
@@ -68,7 +69,6 @@ Un pilier est un module de `src/pillars/` ; ni `main.py` ni `ui_main.py` ne chan
    PILIER = Pilier(
        key="MON_PILIER",            # code technique (config, tags de focus)
        label="Mon pilier",
-       icon=":material/star:",
        url_path="mon-pilier",
        render=render,
        # facultatif : une commande de synchro et les sources qu'`main.py sync` lance

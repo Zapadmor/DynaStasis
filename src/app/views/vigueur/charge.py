@@ -8,7 +8,6 @@ import streamlit as st
 
 from src.app.components import (
     CHART_COLORS,
-    GRAY,
     PALETTE,
     TRANSPARENT,
     VIGUEUR_COLORS,
@@ -17,6 +16,7 @@ from src.app.views.vigueur.commun import _macro_cycle, _macro_cycle_objectif, _p
 from src.core.tz import today_local
 from src.services import objectifs as objectifs_service
 from src.services import vigueur
+from src.styles import POLICE
 
 # ─────────────────────────────────────────────────────────────────────────────
 # DONNÉES
@@ -37,14 +37,16 @@ def _load_data():
 
 _RANGE_DAYS = {"1S": 7, "1M": 30, "3M": 91, "6M": 182, "1A": 365, "TOUT": 9999}
 
-_TSB_ZONES = [
-    # (y0, y1, fill_color, label, label_color)
-    (20, 200, CHART_COLORS["tsb_transition_fill"], "TRANSITION", GRAY),
-    (5, 20, CHART_COLORS["tsb_fresh_fill"], "FRESH", VIGUEUR_COLORS["fresh"]),
-    (-10, 5, CHART_COLORS["tsb_grey_fill"], "GREY ZONE", GRAY),
-    (-30, -10, CHART_COLORS["tsb_optimal_fill"], "OPTIMAL", VIGUEUR_COLORS["optimal"]),
-    (-200, -30, CHART_COLORS["tsb_highrisk_fill"], "HIGH RISK", PALETTE["tiger"]),
-]
+
+def _zones_tsb() -> list[tuple]:
+    """(y0, y1, remplissage, libellé, couleur du libellé)"""
+    return [
+        (20, 200, CHART_COLORS["tsb_transition_fill"], "Transition", PALETTE["gris"]),
+        (5, 20, CHART_COLORS["tsb_fresh_fill"], "Fresh", VIGUEUR_COLORS["fresh"]),
+        (-10, 5, CHART_COLORS["tsb_grey_fill"], "Grey zone", PALETTE["gris"]),
+        (-30, -10, CHART_COLORS["tsb_optimal_fill"], "Optimal", VIGUEUR_COLORS["optimal"]),
+        (-200, -30, CHART_COLORS["tsb_highrisk_fill"], "High risk", PALETTE["sanguine"]),
+    ]
 
 
 def _milieu(x0: str, x1: str) -> str:
@@ -135,7 +137,7 @@ def _render_charge_chart(df_daily) -> None:
     )
 
     # Panneau 2 : TSB / Form + zones
-    for y0, y1, fill, label, lcolor in _TSB_ZONES:
+    for y0, y1, fill, label, lcolor in _zones_tsb():
         fig.add_hrect(
             y0=y0,
             y1=y1,
@@ -143,7 +145,7 @@ def _render_charge_chart(df_daily) -> None:
             line_width=0,
             annotation_text=label,
             annotation_position="left",
-            annotation_font=dict(size=8, color=lcolor),
+            annotation_font=dict(size=13, color=lcolor),
             row=2,
             col=1,
         )
@@ -171,7 +173,7 @@ def _render_charge_chart(df_daily) -> None:
             fig.add_vrect(
                 x0=b["x0"],
                 x1=b["x1"],
-                fillcolor=PALETTE["amber"],
+                fillcolor=PALETTE["ocre"],
                 opacity=0.22,
                 line_width=0,
                 layer="below",
@@ -186,7 +188,7 @@ def _render_charge_chart(df_daily) -> None:
             yanchor="top",
             text=b["label"],
             showarrow=False,
-            font=dict(size=10, color=PALETTE["amber"]),
+            font=dict(size=14, color=PALETTE["ocre"]),
         )
     if bandes:  # entrée de légende pour les bandes
         fig.add_trace(
@@ -195,7 +197,7 @@ def _render_charge_chart(df_daily) -> None:
                 y=[None],
                 mode="markers",
                 name="Pause du système",
-                marker=dict(symbol="square", size=10, color=PALETTE["amber"], opacity=0.6),
+                marker=dict(symbol="square", size=10, color=PALETTE["ocre"], opacity=0.6),
             ),
             row=1,
             col=1,
@@ -207,27 +209,27 @@ def _render_charge_chart(df_daily) -> None:
         showgrid=False,
         zeroline=False,
         showline=False,
-        tickfont=dict(size=8, color=PALETTE["sky_blue"]),
+        tickfont=dict(size=13, color=PALETTE["encre"]),
     )
     xaxis_style = dict(
         showgrid=False,
         zeroline=False,
         showline=True,
-        linecolor=PALETTE["blue_green"],
+        linecolor=PALETTE["vert_de_gris"],
         linewidth=1,
-        tickfont=dict(size=8, color=PALETTE["sky_blue"]),
+        tickfont=dict(size=13, color=PALETTE["encre"]),
     )
     fig.update_layout(
         paper_bgcolor=TRANSPARENT,
         plot_bgcolor=TRANSPARENT,
-        font_family="Satoshi",
-        font_color=PALETTE["sky_blue"],
-        font_size=9,
-        height=340,
-        margin=dict(l=36, r=10, t=28, b=10),
+        font_family=POLICE,
+        font_color=PALETTE["encre"],
+        font_size=14,
+        height=460,
+        margin=dict(l=44, r=10, t=28, b=10),
         showlegend=True,
         legend=dict(
-            orientation="h", yanchor="bottom", y=1.02, x=0, font=dict(size=9), bgcolor=TRANSPARENT
+            orientation="h", yanchor="bottom", y=1.02, x=0, font=dict(size=14), bgcolor=TRANSPARENT
         ),
         bargap=0.1,
     )
@@ -245,7 +247,7 @@ def _render_charge_chart(df_daily) -> None:
     fig.update_xaxes(
         row=1, col=1, showgrid=False, zeroline=False, showticklabels=False, showline=False
     )
-    fig.update_xaxes(row=2, col=1, **xaxis_style)
+    fig.update_xaxes(row=2, col=1, tickformat="%d/%m", **xaxis_style)
 
     st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
 
@@ -335,8 +337,8 @@ def _render_charge_locale() -> None:
             col=1,
         )
         for col, nom, couleur in (
-            ("ctl_f", "CTL force", PALETTE["sky_blue"]),
-            ("atl_f", "ATL force", PALETTE["tiger"]),
+            ("ctl_f", "CTL force", PALETTE["encre"]),
+            ("atl_f", "ATL force", PALETTE["sanguine"]),
         ):
             fig.add_trace(
                 go.Scatter(
@@ -356,31 +358,29 @@ def _render_charge_locale() -> None:
             row=3,
             col=1,
         )
-        fig.add_hline(y=50, line_dash="dot", line_color=GRAY, line_width=1, row=3, col=1)
-        axes = dict(
-            showgrid=False, zeroline=False, tickfont=dict(size=8, color=PALETTE["sky_blue"])
-        )
+        fig.add_hline(y=50, line_dash="dot", line_color=PALETTE["gris"], line_width=1, row=3, col=1)
+        axes = dict(showgrid=False, zeroline=False, tickfont=dict(size=13, color=PALETTE["encre"]))
         fig.update_layout(
             paper_bgcolor=TRANSPARENT,
             plot_bgcolor=TRANSPARENT,
-            font_family="Satoshi",
-            font_color=PALETTE["sky_blue"],
-            font_size=9,
-            height=420,
-            margin=dict(l=36, r=10, t=28, b=10),
+            font_family=POLICE,
+            font_color=PALETTE["encre"],
+            font_size=14,
+            height=560,
+            margin=dict(l=44, r=10, t=28, b=10),
             bargap=0.1,
             legend=dict(
                 orientation="h",
                 yanchor="bottom",
                 y=1.02,
                 x=0,
-                font=dict(size=9),
+                font=dict(size=14),
                 bgcolor=TRANSPARENT,
             ),
         )
         fig.update_yaxes(**axes)
         fig.update_yaxes(row=3, col=1, range=[0, 100])
-        fig.update_xaxes(**axes)
+        fig.update_xaxes(tickformat="%d/%m", **axes)
         st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
 
 
@@ -409,19 +409,18 @@ def _render_phase(phase: dict) -> None:
     status = _phase_status(phase["Début"], phase["Fin"])
     if status == "EN COURS":
         jours = (datetime.date.fromisoformat(phase["Fin"]) - today_local()).days
-        couleur, point, reste = PALETTE["amber"], "&#9679;", f" · {jours} j restants"
-        opacite = 1
+        couleur, reste = PALETTE["sanguine"], f", en cours, {jours} j restants"
     elif status == "PASSÉ":
-        couleur, point, reste, opacite = GRAY, "&#9675;", "", 0.55
+        couleur, reste = PALETTE["gris"], ", passée"
     else:
-        couleur, point, reste, opacite = PALETTE["sky_blue"], "&#9676;", "", 0.8
+        couleur, reste = PALETTE["encre"], ", à venir"
     st.markdown(
-        f'<div style="margin-top:12px;padding-bottom:3px;opacity:{opacite};'
+        f'<div style="margin-top:12px;padding-bottom:3px;'
         f'border-bottom:1px solid {CHART_COLORS["table_border"]}">'
-        f'<span style="color:{couleur};font-weight:600;font-size:.85rem">{point}&nbsp;{phase["Phase"]}</span>'
-        f'<span style="font-size:.74rem;margin-left:10px">{phase["Focus"]}</span>'
-        f'<div style="font-size:.64rem;color:{GRAY}">'
-        f"{_fr(phase['Début'])} → {_fr(phase['Fin'])}{reste}</div></div>",
+        f'<span class="plume" style="color:{couleur}">{phase["Phase"]}</span>'
+        f'<span style="font-size:.85rem;margin-left:10px">{phase["Focus"]}</span>'
+        f'<div style="font-size:.85rem;color:{PALETTE["gris"]}">'
+        f"{_fr(phase['Début'])} au {_fr(phase['Fin'])}{reste}</div></div>",
         unsafe_allow_html=True,
     )
 
@@ -438,19 +437,19 @@ def _render_jalon(tache: dict) -> None:
         objectifs_service.cocher_tache(tache["id"], coche)
         st.rerun()
     with c_texte:
-        barre = "text-decoration:line-through;opacity:.5;" if fait else ""
+        barre = "text-decoration:line-through;" if fait else ""
         echeance = (
-            f'<span style="opacity:.5;font-size:.72rem"> · {_fr(tache["date_echeance"])}</span>'
+            f'<span style="font-size:.85rem"> · {_fr(tache["date_echeance"])}</span>'
             if tache.get("date_echeance")
             else ""
         )
         detail = (
-            f'<div style="font-size:.68rem;color:{GRAY}">{tache["description"]}</div>'
+            f'<div style="font-size:.85rem;color:{PALETTE["gris"]}">{tache["description"]}</div>'
             if tache.get("description")
             else ""
         )
         st.markdown(
-            f'<div style="{barre}font-size:.82rem;padding:2px 0">{tache["titre"]}{echeance}{detail}</div>',
+            f'<div style="{barre}font-size:.85rem;padding:2px 0">{tache["titre"]}{echeance}{detail}</div>',
             unsafe_allow_html=True,
         )
 
@@ -465,12 +464,7 @@ def _render_macro_cycle() -> None:
     taches = objectifs_service.charger_taches(objectif_id) if objectif_id is not None else []
     groupes, autres = vigueur.grouper_jalons(phases, taches)
 
-    st.markdown(
-        f'<div style="font-size:.62rem;font-weight:300;color:{PALETTE["blue_green"]};'
-        f'letter-spacing:.15em;text-transform:uppercase;margin-bottom:4px">'
-        f"{_titre_macro_cycle(phases)}</div>",
-        unsafe_allow_html=True,
-    )
+    st.markdown(f"#### {_titre_macro_cycle(phases)}")
     if taches:
         faits = sum(1 for t in taches if t["statut"] == "fait")
         st.progress(faits / len(taches), text=f"{faits} / {len(taches)} jalons validés")
@@ -483,7 +477,7 @@ def _render_macro_cycle() -> None:
             _render_jalon(jalon)
     if autres:
         st.markdown(
-            f'<div style="margin-top:12px;font-size:.78rem;color:{GRAY}">Autres jalons</div>',
+            f'<div style="margin-top:12px;font-size:.85rem;color:{PALETTE["gris"]}">Autres jalons</div>',
             unsafe_allow_html=True,
         )
         for jalon in autres:

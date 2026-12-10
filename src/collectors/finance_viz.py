@@ -35,15 +35,15 @@ from src.styles import (
     HTML as _HTML,
 )
 from src.styles import (
+    POLICE,
+    TRANSPARENT,
+    TREEMAP_COLORS,
+)
+from src.styles import (
     SANKEY_LINK_ALPHA as _LINK_ALPHA,
 )
 from src.styles import (
     SANKEY_NODE_COLORS as _COL,
-)
-from src.styles import (
-    TRANSPARENT,
-    TREEMAP_COLORS,
-    WHITE,
 )
 
 BUDGET_FILE = ROOT_DIR / "data" / "budget.yaml"
@@ -197,7 +197,7 @@ def _build_sankey(budget: dict) -> go.Figure:
             node=dict(
                 pad=18,
                 thickness=22,
-                line=dict(color="white", width=0.5),
+                line=dict(width=0),
                 label=labels,
                 color=colors,
                 hovertemplate="%{label}<extra></extra>",
@@ -207,17 +207,17 @@ def _build_sankey(budget: dict) -> go.Figure:
                 target=targets,
                 value=values,
                 color=link_colors,
-                hovertemplate="%{source.label} → %{target.label}<br>%{value:.2f} €<extra></extra>",
+                hovertemplate="%{source.label} vers %{target.label}<br>%{value:.2f} €<extra></extra>",
             ),
         )
     )
     fig.update_layout(
         title=dict(
             text=f"Flux budgétaire mensuel — {budget.get('mois_reference', '')}",
-            font=dict(size=16, family="Satoshi, sans-serif"),
+            font=dict(size=18, family=POLICE),
             x=0.01,
         ),
-        font=dict(size=12, family="Satoshi, sans-serif"),
+        font=dict(size=15, family=POLICE),
         paper_bgcolor=TRANSPARENT,
         height=520,
         margin=dict(l=20, r=20, t=60, b=20),
@@ -229,27 +229,22 @@ def _build_sankey(budget: dict) -> go.Figure:
 
 _TREEMAP_CATS: dict[str, dict] = {
     "Liquidités": {
-        "color": TREEMAP_COLORS["Liquidités"],
         "keys": ["cmb_cheques", "rev_cheques", "rev_pocket"],
         "labels": ["CMB Chèques", "Revolut Personnel", "Revolut Pockets"],
     },
     "Livrets": {
-        "color": TREEMAP_COLORS["Livrets"],
         "keys": ["cmb_lj", "cmb_lep", "rev_epargne"],
         "labels": ["CMB Livret Jeune", "CMB LEP", "Revolut Épargne"],
     },
     "Actions": {
-        "color": TREEMAP_COLORS["Actions"],
         "keys": ["fortuneo_pea", "linxea_uc"],
         "labels": ["PEA Fortuneo", "AV Linxea UC"],
     },
     "Fonds euros": {
-        "color": TREEMAP_COLORS["Fonds euros"],
         "keys": ["linxea_fe"],
         "labels": ["AV Linxea Fonds euros"],
     },
     "Immobilier": {
-        "color": TREEMAP_COLORS["Immobilier"],
         "keys": [],
         "labels": [],
     },
@@ -276,7 +271,7 @@ def _build_treemap(soldes: dict) -> go.Figure:
         labels.append(cat_name)
         parents.append("Patrimoine")
         values.append(cat_total)
-        colors.append(cat["color"])
+        colors.append(TREEMAP_COLORS[cat_name])
         customdata.append(f"{cat_total:,.0f} €")
         for lbl, val in items:
             if val == 0.0:
@@ -284,7 +279,7 @@ def _build_treemap(soldes: dict) -> go.Figure:
             labels.append(lbl)
             parents.append(cat_name)
             values.append(val)
-            colors.append(cat["color"])
+            colors.append(TREEMAP_COLORS[cat_name])
             customdata.append(f"{val:,.0f} €")
 
     values[0] = total
@@ -300,10 +295,10 @@ def _build_treemap(soldes: dict) -> go.Figure:
             texttemplate=(
                 "<b>%{label}</b><br>"
                 "%{customdata}<br>"
-                "<span style='font-size:11px;opacity:.8'>%{percentRoot:.1%}</span>"
+                "<span style='font-size:14px'>%{percentRoot:.1%}</span>"
             ),
             hovertemplate=("<b>%{label}</b><br>%{customdata}<br>%{percentRoot:.1%}<extra></extra>"),
-            textfont=dict(size=13, family="Inter, sans-serif", color="white"),
+            textfont=dict(size=17, family=POLICE, color=TREEMAP_COLORS["texte"]),
             textposition="middle center",
             root_color=TREEMAP_COLORS["root"],
             maxdepth=2,
@@ -391,21 +386,21 @@ def _build_html(budget: dict, fig_sankey: go.Figure, fig_treemap: go.Figure, sol
     --pct:        {_HTML["pct"]};
   }}
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
-  body {{ font-family: Satoshi, system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 28px 20px; max-width: 1100px; margin: 0 auto; }}
+  body {{ font-family: Georgia, serif; background: var(--bg); color: var(--text); padding: 28px 20px; max-width: 1100px; margin: 0 auto; }}
   h1   {{ font-size: 1.4rem; font-weight: 700; margin-bottom: 4px; letter-spacing: -.02em; }}
   h2   {{ font-size: .72rem; font-weight: 600; color: var(--muted); margin: 0 0 14px; text-transform: uppercase; letter-spacing: .08em; }}
-  .card {{ background: var(--card); border-radius: 16px; padding: 22px 26px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.04); }}
+  .card {{ background: var(--card); padding: 22px 26px; margin-bottom: 14px; border: 1px solid var(--border); }}
   .subtitle {{ color: var(--pct); font-size: .78rem; margin-bottom: 16px; }}
 
   /* Soldes */
   .soldes-grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }}
-  .solde-item  {{ border-radius: 10px; padding: 14px 16px; background: var(--item-bg); border: 1px solid var(--border); }}
+  .solde-item  {{ padding: 14px 16px; background: var(--item-bg); border: 1px solid var(--border); }}
   .solde-label {{ font-size: .72rem; color: var(--muted); font-weight: 500; margin-bottom: 4px; text-transform: uppercase; letter-spacing: .05em; }}
   .solde-val   {{ font-size: 1.2rem; font-weight: 700; color: var(--text); }}
   .solde-note  {{ font-size: .68rem; color: var(--accent); margin-top: 4px; font-weight: 500; }}
   .total-row   {{ grid-column: 1 / -1; background: var(--total-bg); border: none; }}
-  .total-row .solde-label {{ color: rgba(255,255,255,.5); }}
-  .total-row .solde-val   {{ color: {WHITE}; font-size: 1.4rem; }}
+  .total-row .solde-label {{ color: var(--card); }}
+  .total-row .solde-val   {{ color: var(--card); font-size: 1.4rem; }}
 
   /* Budget table */
   table {{ width: 100%; border-collapse: collapse; font-size: .88rem; }}
@@ -462,7 +457,7 @@ def _build_html(budget: dict, fig_sankey: go.Figure, fig_treemap: go.Figure, sol
     <tbody>
 """
         + "".join(
-            f"<tr><td>{bloc.get('emoji', '')} {bloc.get('label', '')}</td>"
+            f"<tr><td>{bloc.get('label', '')}</td>"
             f"<td class='right'>{sum(p['montant'] for p in bloc.get('postes', [])):.2f} €</td>"
             f"<td class='right pct'>{sum(p['montant'] for p in bloc.get('postes', [])) / total_rev * 100:.1f} %</td></tr>"
             for bloc in depenses.values()
