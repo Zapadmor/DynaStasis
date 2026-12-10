@@ -37,6 +37,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pas
 - Couches `src/repositories/` (SQL) et `src/services/` (règles métier), avec leurs tests (+60 tests, couverture 64 %).
 
 ### Modifié
+- Dessin de l'*Homme de Vitruve* : anatomie retouchée (voir `src/app/static/oeuvres/SOURCES.md`). `db/apparence.txt` est ignoré par git.
 - Navigation par le dessin : plus de barre latérale. L'accueil ne garde que le dessin et le feuillet du jour ; les autres pages portent le dessin en petit, qui se replie en médaillon au défilement (un clic le redéploie) et dont l'anneau montre la position dans la page. Titres, traits et graphiques se tracent en entrant à l'écran (navigateurs avec `animation-timeline`, sauf si le système demande moins de mouvement). Analyse et historique passent dans *Journal*.
 - La semaine se tient à jour seule (`semaines.actualiser`) : semaine, journées, cumuls et score. La saisie « Log du jour » (lecture, jeûne) est retirée ; son historique reste en base. La remise à jour des semaines gelées passe dans *Système → Pause*.
 - Retirés : l'onglet *Emploi du temps* (`CALENDAR_SRC` n'est plus lu) et `core/habit_manager.py`.
