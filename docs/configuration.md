@@ -42,9 +42,9 @@ Activez le *Débogage sans fil* ([documentation Android](https://developer.andro
 
 Les applications comptées comme « distractives » sont les lignes de la table `apps_distrayantes` (colonne `package`) ; éditez-la dans la page *Système → SQL*.
 
-### Calendrier
+### Second brain
 
-`CALENDAR_SRC` : adresse du calendrier Google à intégrer (Google Agenda → Paramètres du calendrier → *Intégrer l'agenda*). Vide, l'onglet *Emploi du temps* reste muet.
+L'onglet *Journal → Second brain* affiche l'agenda des sept prochains jours et les tâches de `sb`, en lecture : elles se gèrent dans `sb`. `scripts/exporter_second_brain.py`, lancé sur l'hôte toutes les 5 minutes par le timer `dynastasie-second-brain` (`scripts/systemd/install.sh`), copie la base de `sb`, interroge l'API de `sb` sur cette copie et écrit `data/second_brain.json`. Le démon `sb daemon` n'est pas interrompu et aucun port n'est ouvert au réseau. Options : `--sb-home`, `--sortie` ; `SECOND_BRAIN_EXPORT` change le fichier lu par l'application.
 
 ### Finances
 
@@ -60,8 +60,8 @@ Chemin personnalisable avec `DYNASTASIS_CONFIG`. Le fichier est lu au démarrage
 
 | Section | Rôle |
 |---|---|
-| `[general] timezone` | fuseau IANA (`Europe/Paris`, `America/Montreal`…) : « aujourd'hui », chrono focus, calendrier |
-| `[interface] widget_url` | widget externe (iframe) en bas de la barre latérale ; vide = aucun |
+| `[general] timezone` | fuseau IANA (`Europe/Paris`, `America/Montreal`…) : « aujourd'hui », chrono focus |
+| `[interface] widget_url` | widget externe (iframe) en bas du Journal ; vide = aucun |
 | `[piliers] actifs` | pages affichées et axes du radar |
 | `[engagement]` | critère optionnel : `actif`, `libelle` (nom affiché), `libelle_jours` |
 | `[modes.<code>]` | rythmes de vie : `label`, `focus_jour_min`, `focus_semaine_min`, `tag_pro`, `couleur` |
@@ -111,3 +111,14 @@ La catégorie d'un document est son premier sous-dossier (ou `--categorie`), son
 | `audit.forge_pro_labels`, `audit.alignement_*` | libellés du formulaire d'audit |
 
 `python main.py seed-demo` donne un exemple complet de chaque clé (voir `src/core/demo.py`).
+
+## Cadran de bureau (Linux)
+
+Le dessin dans une petite fenêtre ronde, toujours au premier plan. Il faut l'API (port 8000), `DYNASTASIS_API_TOKEN` dans `secrets.env`, et GTK 3 avec WebKit2GTK 4.1 (Ubuntu : `python3-gi`, `gir1.2-webkit2-4.1`).
+
+```bash
+/usr/bin/python3 scripts/cadran.py --installer   # une fois : active « Détacher » sur l'accueil et l'entrée de menu
+/usr/bin/python3 scripts/cadran.py               # ou le lancer directement
+```
+
+Clic : déployer. Clic sur la figure : passer du focus aux piliers. Glisser : déplacer (la position est retenue). « Fermer », en bas du cadran déployé, ou clic droit : le fermer. Il prend l'habillage (Manuscrit ou Ops) et le mode (clair ou sombre) de l'application, en 5 secondes au plus. `--desinstaller` retire le lien et l'entrée de menu. Sans installation, « Détacher » affiche « aucune application disponible ». Autres adresses : ajouter `--api` et `--app` à `--installer`.

@@ -14,7 +14,6 @@ def render(cw: dict | None) -> None:
 PILIER = Pilier(
     key="RESONNANCE",
     label="Résonnance",
-    icon=":material/edit_note:",
     url_path="resonance",
     render=render,
 )

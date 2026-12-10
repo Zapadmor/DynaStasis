@@ -81,7 +81,6 @@ def _sources():
 PILIER = Pilier(
     key="VIGUEUR",
     label="Vigueur",
-    icon=":material/directions_run:",
     url_path="vigueur",
     render=render,
     sync=Command(

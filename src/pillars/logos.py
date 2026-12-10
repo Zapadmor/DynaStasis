@@ -45,7 +45,6 @@ def _sources():
 PILIER = Pilier(
     key="LOGOS",
     label="Logos",
-    icon=":material/school:",
     url_path="logos",
     render=render,
     sync=Command(

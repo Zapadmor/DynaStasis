@@ -13,8 +13,7 @@ def render(cw: dict | None) -> None:
 
 PILIER = Pilier(
     key="HUB",
-    label="Journal de Bord",
-    icon=":material/home:",
+    label="Journal de bord",
     url_path="hub",
     render=render,
     toggleable=False,

@@ -13,8 +13,7 @@ def render(cw: dict | None) -> None:
 
 PILIER = Pilier(
     key="SYSTEME",
-    label="Systeme",
-    icon=":material/settings:",
+    label="Système",
     url_path="systeme",
     render=render,
 )

@@ -113,7 +113,7 @@ def _df_emom(el: dict, precedent: dict[str, list[dict]]) -> pd.DataFrame:
 
 
 def _superset(el: dict, suivant: dict | None, elements: list[dict]) -> None:
-    """Chaîne de n exercices voisins de même groupe : « Lier ↓ » rattache le suivant, « SS n » délie."""
+    """Chaîne de n exercices voisins de même groupe : « Lier » rattache le suivant, « SS n » délie."""
     info = el["info"]
     groupe = info.get("superset_group")
     peut_lier = (
@@ -132,7 +132,7 @@ def _superset(el: dict, suivant: dict | None, elements: list[dict]) -> None:
     if peut_lier:
         with c_lier:
             if st.button(
-                "Lier ↓", key=f"wk_lier_{el['uid']}", help="Enchaîner avec l'exercice suivant"
+                "Lier", key=f"wk_lier_{el['uid']}", help="Enchaîner avec l'exercice suivant"
             ):
                 autre = suivant["info"]
                 existants = [

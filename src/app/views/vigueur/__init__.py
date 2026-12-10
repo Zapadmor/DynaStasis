@@ -18,7 +18,7 @@ from src.app.views.vigueur.workouts import _tab_log_workouts
 
 
 def render() -> None:
-    st.header("VIGUEUR")
+    st.header("Vigueur")
 
     tab_charge, tab_workouts = st.tabs(["Charge & Récupération", "Log Workouts"])
 

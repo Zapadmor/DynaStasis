@@ -15,7 +15,7 @@ from src.app.views.resonance.trimestriel import _render_audit_trimestriel
 
 
 def render(current_week: dict | None) -> None:
-    st.header("RÉSONNANCE — Écrits & Profondeur")
+    st.header("Résonnance, écrits & profondeur")
 
     tab_hebdo, tab_trim, tab_annuel, tab_notes = st.tabs(
         [

@@ -1,0 +1,320 @@
+/*
+ * DynaStasie — habillage « Ops » : noir ou crème, or, capitales de terminal.
+ * Ajouté après custom.css quand il est choisi dans « Réglages » : ne redéfinit que ce qui change.
+ * Les familles « Plume » et « Fell » sont redéclarées : titres, champs, tableaux et graphiques suivent sans autre règle.
+ */
+@font-face {
+  font-family: Plume;
+  src: url("/app/static/fonts/Satoshi-Variable.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Fell;
+  src: url("/app/static/fonts/Satoshi-Variable.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+}
+:root {
+  --encre: light-dark(#1a1815, #f5f2ea);
+  --accent: light-dark(#755816, #d0b277);
+  --feuille: light-dark(#f7f3ea, #0b0b0c);
+  --filet: light-dark(#d5cbb7, #38383b);
+  --carte: light-dark(#ffffff, #151516);
+  --discret: light-dark(#5f5a50, #a8a49a);
+  --or: light-dark(#82641f, #c6a664);
+  --sur-or: light-dark(#ffffff, #17120a);
+  --mono:
+    ui-monospace, "SFMono-Regular", Menlo, Consolas, "DejaVu Sans Mono",
+    monospace;
+  --trait-h: linear-gradient(transparent 1px, #000 1px 2px, transparent 2px);
+  --trait-souligne: linear-gradient(#0000, #0000);
+  --trait-ovale: linear-gradient(to top, #000 2px, transparent 2px);
+}
+.stApp {
+  background: var(--feuille);
+  color: var(--encre);
+  font-size: 1rem;
+}
+.stApp::after {
+  display: none;
+}
+.stApp
+  :is(
+    p,
+    li,
+    label,
+    summary,
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    input,
+    textarea,
+    [data-testid="stMetricValue"],
+    [data-testid="stMarkdownContainer"]
+  ):not([style*="color"]) {
+  color: inherit;
+}
+[data-testid="stMain"] {
+  color: var(--encre);
+}
+.stApp .st-key-barre a p {
+  color: var(--encre) !important;
+}
+.stApp .st-key-barre a:hover p {
+  color: var(--accent) !important;
+}
+[data-testid="stProgressBarTrack"] {
+  background: var(--filet);
+}
+[data-testid="stProgressBarTrack"] > * {
+  background: var(--or);
+}
+
+/* Titres : moins grands que la plume, plus denses */
+.stApp :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.stApp h2 {
+  font-size: 2.3rem;
+}
+.stApp h3 {
+  font-size: 1.5rem;
+}
+.stApp h4 {
+  font-size: 1.2rem;
+}
+.stApp strong {
+  font-weight: 650;
+  text-decoration: none;
+}
+.stApp .plume {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.stApp .vitruve .plume,
+.stApp .vitruve:not(.vitruve-reduit) .plume {
+  font: 500 calc(0.85rem * var(--echelle, 1))/1.2 var(--mono);
+  text-transform: uppercase;
+}
+.st-key-barre > :first-child a p {
+  font:
+    600 1.25rem/1 Fell,
+    sans-serif;
+  letter-spacing: -0.01em;
+}
+[data-testid="stMetricValue"] {
+  font-size: 2rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cartes pleines à la place des feuillets */
+.stApp
+  :is(
+    [class*="st-key-feuillet"],
+    [data-testid="stAlertContainer"],
+    [data-testid="stForm"]
+  ) {
+  background: var(--carte);
+  border: 1px solid var(--filet);
+  border-radius: 14px;
+}
+.stApp
+  :is(
+    [class*="st-key-feuillet"],
+    [data-testid="stAlertContainer"],
+    [data-testid="stForm"]
+  )::before {
+  display: none;
+}
+:is(
+  [data-testid="stMainMenuPopover"],
+  [role="listbox"],
+  [data-testid="stToast"],
+  [role="dialog"]
+) {
+  background: var(--carte) !important;
+  color: var(--encre) !important;
+  border-radius: 10px !important;
+}
+[data-testid^="stMainMenuItem-"] {
+  color: var(--encre) !important;
+  background: transparent !important;
+}
+[data-testid="stDataFrame"] {
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+/* Boutons : l'action principale est dorée, les autres sont cernées */
+.stApp
+  :is(
+    [data-testid^="stBaseButton-secondary"],
+    [data-testid^="stBaseLinkButton"]
+  ) {
+  padding: 0 1rem;
+  border: 1px solid var(--filet);
+  border-radius: 10px;
+  background: var(--carte);
+}
+.stApp :is([data-testid^="stBaseButton-primary"], [data-testid$="FormSubmit"]) {
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 10px;
+  background: var(--or);
+  color: var(--sur-or);
+}
+.stApp [data-testid^="stBaseButton-primary"] p,
+.stApp [data-testid$="FormSubmit"] p {
+  font:
+    600 1rem/1.2 Fell,
+    sans-serif;
+  color: inherit;
+}
+.stApp
+  :is([data-testid^="stBaseButton"], [data-testid^="stBaseLinkButton"])::after {
+  display: none;
+}
+.stApp
+  :is(
+    [data-testid^="stBaseButton-secondary"],
+    [data-testid^="stBaseLinkButton"]
+  ):hover {
+  background: var(--carte);
+  border-color: var(--or);
+}
+.stApp
+  :is(
+    [data-testid^="stBaseButton-primary"],
+    [data-testid$="FormSubmit"]
+  ):hover {
+  background: color-mix(in srgb, var(--or) 88%, var(--encre));
+  color: var(--sur-or);
+}
+
+/* Champs et choix */
+.stApp
+  :is(
+    [data-testid="stTextInputRootElement"],
+    [data-testid="stTextAreaRootElement"],
+    [data-testid="stNumberInputContainer"],
+    [data-testid="stDateInputField"],
+    [data-testid="stSelectbox"] [role="group"],
+    [data-testid="stMultiSelect"] [role="group"]:has(> button),
+    [data-testid="stTimeInputTimeDisplay"]
+  ) {
+  border: 1px solid light-dark(#857e70, #7a766d);
+  border-radius: 10px;
+}
+[data-testid="stDateInputField"] {
+  padding-inline: 0.75rem;
+}
+[data-testid="stTab"][aria-selected="true"]::after,
+[data-testid="stRadioOption"][data-selected]::after {
+  background: var(--or);
+}
+[data-testid="stTab"] p {
+  font-size: 1rem;
+  font-weight: 500;
+}
+[data-testid="stTab"][aria-selected="true"] {
+  color: var(--accent);
+}
+[data-testid="stRadioOption"] {
+  color: var(--encre);
+}
+
+/* Dessin */
+.vitruve-nom {
+  counter-set: aile var(--rang);
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--filet) !important;
+  border-radius: 10px;
+  background: var(--carte) !important;
+  font-family: var(--mono) !important;
+}
+.vitruve-nom::before {
+  content: "0" counter(aile);
+  font-size: 0.85rem;
+  color: var(--discret);
+}
+.vitruve-score {
+  font-size: 0.95rem;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.vitruve-coeur {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--or);
+  border-radius: 8px;
+  background: var(--carte);
+}
+.vitruve-nom:is(:hover, .vise, :focus-visible, [aria-current]) {
+  border-color: var(--or) !important;
+}
+.vitruve-nom[aria-current]::after,
+button.vitruve-nom:not([aria-current], [data-cle="TERMINER"])::after {
+  display: none;
+}
+.vitruve-focus .vitruve-nom {
+  flex-direction: row;
+  gap: 0.5rem;
+  min-height: 36px !important;
+}
+.vitruve-horloge [data-cle="TEMPS"] .vitruve-score {
+  font-size: 1.15rem;
+}
+.vitruve-horloge .vitruve-nom::before {
+  display: none;
+}
+.vitruve-horloge [data-cle="TERMINER"] {
+  border-color: var(--or) !important;
+  text-decoration: none;
+}
+.stApp .vitruve.vitruve-reduit .plume {
+  font-size: 0.72rem;
+}
+.vitruve-horloge.vitruve-reduit [data-cle="TEMPS"] .vitruve-score {
+  font-size: 0.9rem;
+}
+.vitruve-reduit .vitruve-nom {
+  min-height: 28px !important;
+  padding: 0 0.45rem;
+  border-radius: 8px;
+}
+.vitruve-reduit .vitruve-nom::before {
+  display: none;
+}
+.vitruve-reduit .vitruve-fond {
+  background: var(--carte);
+  border: 1px solid var(--filet);
+  border-radius: 14px;
+}
+.vitruve-fond::after {
+  display: none;
+}
+@media (max-width: 640px) {
+  .stApp h2 {
+    font-size: 1.9rem;
+  }
+  .stApp .vitruve:not(.vitruve-reduit) .plume,
+  .stApp .vitruve.vitruve-focus:not(.vitruve-horloge, .vitruve-reduit) .plume {
+    font-size: 0.75rem;
+  }
+  .vitruve-nom {
+    padding: 0 0.45rem;
+  }
+  .vitruve-nom::before {
+    display: none;
+  }
+  .st-key-barre > :first-child a p {
+    font-size: 1.15rem;
+  }
+}

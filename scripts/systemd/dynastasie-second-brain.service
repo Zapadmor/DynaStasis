@@ -1,0 +1,13 @@
+[Unit]
+Description=DynaStasie — export en lecture de second-brain (tâches, agenda)
+ConditionPathExists=__HOME__/second-brain/data/brain.db
+
+[Service]
+Type=oneshot
+User=__USER__
+WorkingDirectory=__WORKDIR__
+Environment=HOME=__HOME__
+Environment=PATH=__HOME__/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/python3 __WORKDIR__/scripts/exporter_second_brain.py
+SyslogIdentifier=dynastasie-second-brain
+TimeoutStartSec=60

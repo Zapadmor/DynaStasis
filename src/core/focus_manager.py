@@ -26,6 +26,13 @@ TAGS: dict[str, tuple[str, str]] = {
 }
 
 
+def sujet(tag: str) -> str:
+    """Nom court d'un tag : « Forge — Hard Skills » devient « Hard Skills »."""
+    return (
+        TAGS[tag][1].split(" — ")[-1] if tag.startswith("FORGE_") else TAGS[tag][1].split(" — ")[0]
+    )
+
+
 def forge_tag_for_mode(mode_actif: str | None) -> str | None:
     """Sous-tag FORGE additionnel pertinent selon le mode de la semaine courante :
     FORGE_PRO si le mode est configuré avec `tag_pro`, sinon None."""
@@ -59,6 +66,14 @@ def start_focus_session(
         active = conn.execute("SELECT id FROM focus_sessions WHERE heure_fin IS NULL").fetchone()
         if active:
             return False, "Une session est déjà en cours."
+
+        # Une seule session par minute de début (contrainte UNIQUE de la table)
+        if conn.execute(
+            "SELECT 1 FROM focus_sessions"
+            " WHERE date_session = ? AND heure_debut = ? AND source = 'local_cli'",
+            (date_session, heure_debut),
+        ).fetchone():
+            return False, "Une session a déjà commencé à cette minute : réessayez dans un instant."
 
         max_row = conn.execute(
             "SELECT COALESCE(MAX(numero_session), 0) AS m FROM focus_sessions"
@@ -98,6 +113,13 @@ def stop_focus_session() -> tuple[bool, str]:
 
     trigger_cascade_week(week_id)
     return True, f"Session arrêtée. Durée : {duree_min} min."
+
+
+def minutes_ecoulees(session: dict) -> int:
+    """Minutes depuis le début d'une session en cours."""
+    debut = datetime.strptime(session["heure_debut"][:5], "%H:%M")
+    maintenant = datetime.strptime(datetime.now(tz()).strftime("%H:%M"), "%H:%M")
+    return (maintenant - debut).seconds // 60  # .seconds : juste aussi après minuit
 
 
 def get_active_session() -> dict | None:

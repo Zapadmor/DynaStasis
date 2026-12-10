@@ -1,61 +1,25 @@
 #!/usr/bin/env python3
-"""Rotate Streamlit theme — runs daily at 20:00 via cron.
+"""Rotation du thème Streamlit (à lancer par cron).
 
-Themes live in .streamlit/themes/<name>.toml.
-Each theme defines only the 4 color fields — font and weights are never touched.
-Selection is random, excluding the current active theme.
+Les thèmes vivent dans .streamlit/themes/<nom>.toml et ne définissent que quatre couleurs.
+Tirage aléatoire ; le thème remplace la variante claire ou sombre, selon sa luminosité.
 """
 
 import random
-import re
-import tomllib
+import sys
 from pathlib import Path
 
-PROJECT = Path(__file__).parent.parent
-THEMES_DIR = PROJECT / ".streamlit" / "themes"
-CONFIG = PROJECT / ".streamlit" / "config.toml"
-STATE = THEMES_DIR / ".current"
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-COLOR_FIELDS = ["primaryColor", "backgroundColor", "secondaryBackgroundColor", "textColor"]
-
-
-def _load_themes() -> list[Path]:
-    themes = sorted(THEMES_DIR.glob("*.toml"))
-    return [t for t in themes if not t.name.startswith(".")]
-
-
-def _pick_random(themes: list[Path]) -> Path:
-    current = STATE.read_text().strip() if STATE.exists() else ""
-    available = [t for t in themes if t.stem != current] or themes
-    return random.choice(available)
-
-
-def _rewrite_colors(colors: dict) -> None:
-    text = CONFIG.read_text()
-    for field in COLOR_FIELDS:
-        if field not in colors:
-            continue
-        pattern = rf'^({re.escape(field)}\s*=\s*)"[^"]*"'
-        replacement = rf'\1"{colors[field]}"'
-        text = re.sub(pattern, replacement, text, flags=re.MULTILINE)
-    CONFIG.write_text(text)
+from src.app import theme
 
 
 def main() -> None:
-    themes = _load_themes()
+    themes = [t for t in theme.list_themes() if t != theme.current_theme_name()]
     if not themes:
-        raise SystemExit(f"[rotate_theme] No themes found in {THEMES_DIR}")
-
-    chosen = _pick_random(themes)
-    with open(chosen, "rb") as f:
-        data = tomllib.load(f)
-
-    if "theme" not in data:
-        raise SystemExit(f"[rotate_theme] Missing [theme] section in {chosen.name}")
-
-    _rewrite_colors(data["theme"])
-    STATE.write_text(chosen.stem)
-    print(f"[rotate_theme] Active theme → {chosen.stem}")
+        raise SystemExit("[rotate_theme] aucun autre thème disponible")
+    choisi = random.choice(themes)
+    print(f"[rotate_theme] {choisi} appliqué à la variante {theme.apply_theme(choisi)}")
 
 
 if __name__ == "__main__":

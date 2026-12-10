@@ -188,6 +188,49 @@ def _update_frozen_weeks(conn, date_debut: str, date_fin: str, frozen: int) -> N
     )
 
 
+def _reconcile_frozen_weeks() -> tuple[int, int]:
+    """Réapplique is_frozen sur les semaines_audit couvertes par une pause, vécue ou en cours.
+
+    Rattrape les semaines créées après coup (ex. rejouées / backfillées) ou
+    dégelées à tort (ex. pause clôturée qui a effacé is_frozen sur des
+    semaines déjà passées sous pause) qui ne sont pas encore marquées gelées.
+    Comble aussi les semaines totalement absentes de semaines_audit (aucun
+    log n'a eu lieu pendant la pause) pour qu'elles apparaissent dans
+    l'historique au lieu de laisser un trou silencieux.
+    Chaque pause n'est réappliquée que sur sa portion réellement vécue
+    (date_debut → min(date_fin, aujourd'hui)) pour ne jamais geler par
+    anticipation des semaines futures d'une pause déjà close prématurément.
+    Retourne (semaines créées, semaines marquées gelées).
+    """
+    from src.services.semaines import get_or_create_week_id
+
+    today = datetime.date.today().isoformat()
+    with db_session() as conn:
+        freezes = conn.execute("SELECT date_debut, date_fin FROM system_freezes").fetchall()
+        before = conn.execute("SELECT COUNT(*) FROM semaines_audit").fetchone()[0]
+
+    for f in freezes:
+        real_end = min(f["date_fin"], today)
+        cursor_date = datetime.date.fromisoformat(f["date_debut"])
+        end_date = datetime.date.fromisoformat(real_end)
+        while cursor_date <= end_date:
+            get_or_create_week_id(cursor_date.isoformat())
+            cursor_date += datetime.timedelta(days=7)
+
+    updated = 0
+    with db_session() as conn:
+        created = conn.execute("SELECT COUNT(*) FROM semaines_audit").fetchone()[0] - before
+        for f in freezes:
+            real_end = min(f["date_fin"], today)
+            cur = conn.execute(
+                "UPDATE semaines_audit SET is_frozen = 1"
+                " WHERE week_start <= ? AND date(week_start, '+6 days') >= ? AND is_frozen = 0",
+                (real_end, f["date_debut"]),
+            )
+            updated += cur.rowcount
+    return created, updated
+
+
 def _render_freeze_manager() -> None:
     today = datetime.date.today()
 
@@ -207,20 +250,20 @@ def _render_freeze_manager() -> None:
         piliers_str = " · ".join(piliers_list) if piliers_list else "—"
 
         if restant < 0:
-            badge_color = PALETTE["tiger"]
+            badge_color = PALETTE["sanguine"]
             badge_label = f"Dépassée de {-restant} jour(s) — pensez à clore !"
         else:
-            badge_color = PALETTE["amber"]
+            badge_color = PALETTE["ocre"]
             badge_label = f"{restant} jour(s) restant(s)"
 
         st.markdown(
             f'<div style="background:{badge_color}22;border-left:4px solid {badge_color};'
-            f'padding:14px 18px;border-radius:6px;margin-bottom:16px;">'
-            f'<strong style="color:{badge_color};font-size:1.05rem;">SYSTÈME EN PAUSE</strong><br>'
-            f'<span style="opacity:.9;">{active["raison"]}</span><br>'
-            f'<small style="opacity:.7;">{active["date_debut"]} → {active["date_fin"]}'
+            f'padding:14px 18px;margin-bottom:16px;">'
+            f'<strong style="color:{badge_color};font-size:1.05rem;">Système en pause</strong><br>'
+            f"<span>{active['raison']}</span><br>"
+            f"<small>{active['date_debut']} au {active['date_fin']}"
             f" &nbsp;·&nbsp; {badge_label}</small><br>"
-            f'<small style="opacity:.7;">Piliers développés : {piliers_str}</small>'
+            f"<small>Piliers développés : {piliers_str}</small>"
             f"</div>",
             unsafe_allow_html=True,
         )
@@ -245,15 +288,15 @@ def _render_freeze_manager() -> None:
                 st.success("Pause terminée — suivi rétabli pour les semaines à venir.")
                 st.rerun()
     else:
-        st.info("Aucune pause active — le système tourne normalement.", icon="✅")
+        st.info("Aucune pause active — le système tourne normalement.")
 
     st.markdown("---")
 
     # ── Formulaire de création ───────────────────────────────────────────────
     st.markdown(
-        f'<div style="border-left:3px solid {PALETTE["amber"]};padding:6px 12px;margin-bottom:12px;">'
+        f'<div style="border-left:3px solid {PALETTE["ocre"]};padding:6px 12px;margin-bottom:12px;">'
         f"<strong>Planifier une pause</strong><br>"
-        f'<span style="font-size:.8rem;opacity:.7;">'
+        f'<span style="font-size:.85rem;">'
         f"Les semaines couvertes seront marquées comme gelées (is_frozen) et exclues des moyennes"
         f"</span></div>",
         unsafe_allow_html=True,
@@ -324,11 +367,11 @@ def _render_freeze_manager() -> None:
         st.markdown("### Historique des pauses")
         for row in history:
             piliers_h = json.loads(row["piliers"] or "[]")
-            label_statut = "ACTIF" if row["statut"] == "actif" else "terminé"
-            color_statut = PALETTE["amber"] if row["statut"] == "actif" else PALETTE["sky_blue"]
-            with st.expander(f"{row['date_debut']} → {row['date_fin']}  ·  {row['raison'][:55]}"):
+            label_statut = "actif" if row["statut"] == "actif" else "terminé"
+            color_statut = PALETTE["ocre"] if row["statut"] == "actif" else PALETTE["encre"]
+            with st.expander(f"{row['date_debut']} au {row['date_fin']}  ·  {row['raison'][:55]}"):
                 st.markdown(
-                    f'<span style="color:{color_statut};font-weight:600;">{label_statut}</span>',
+                    f'<span style="color:{color_statut};">{label_statut}</span>',
                     unsafe_allow_html=True,
                 )
                 st.markdown(f"**Raison :** {row['raison']}")
@@ -353,6 +396,10 @@ def _render_manual_week_override() -> None:
         "À utiliser si une semaine n'a pas été marquée gelée correctement "
         "(décalage de label, semaine créée après coup, etc.)."
     )
+
+    if st.button("Réappliquer les pauses aux semaines passées", key="reconcile_freezes"):
+        created, updated = _reconcile_frozen_weeks()
+        st.toast(f"{created} semaine(s) créée(s), {updated} marquée(s) gelée(s).")
 
     with db_session() as conn:
         weeks = conn.execute(
@@ -457,9 +504,9 @@ def _render_repo_sync() -> None:
     """Pull git du repo lui-même (code versionné). Pas de bouton push : ça reste un choix
     manuel au terminal (quelle branche, pour quelle PR)."""
     st.markdown(
-        f'<div style="border-left:3px solid {PALETTE["blue_green"]};padding:6px 12px;">'
+        f'<div style="border-left:3px solid {PALETTE["vert_de_gris"]};padding:6px 12px;">'
         f"<strong>Repo DynaStasis</strong><br>"
-        f'<span style="font-size:.8rem;opacity:.7;">git pull --ff-only — échoue proprement si l\'arbre est sale</span>'
+        f'<span style="font-size:.85rem;">git pull --ff-only — échoue proprement si l\'arbre est sale</span>'
         f"</div>",
         unsafe_allow_html=True,
     )
@@ -482,9 +529,9 @@ def _render_sync() -> None:
 
     with col_v:
         st.markdown(
-            f'<div style="border-left:3px solid {PALETTE["blue_green"]};padding:6px 12px;">'
+            f'<div style="border-left:3px solid {PALETTE["vert_de_gris"]};padding:6px 12px;">'
             f"<strong>Vigueur</strong><br>"
-            f'<span style="font-size:.8rem;opacity:.7;">Intervals.icu → vigueur_entries</span>'
+            f'<span style="font-size:.85rem;">Intervals.icu vers vigueur_entries</span>'
             f"</div>",
             unsafe_allow_html=True,
         )
@@ -505,9 +552,9 @@ def _render_sync() -> None:
 
     with col_l:
         st.markdown(
-            f'<div style="border-left:3px solid {PALETTE["amber"]};padding:6px 12px;">'
+            f'<div style="border-left:3px solid {PALETTE["ocre"]};padding:6px 12px;">'
             f"<strong>Temps d'écran</strong><br>"
-            f'<span style="font-size:.8rem;opacity:.7;">Samsung ADB → screen_sessions</span>'
+            f'<span style="font-size:.85rem;">Samsung ADB vers screen_sessions</span>'
             f"</div>",
             unsafe_allow_html=True,
         )
@@ -521,9 +568,9 @@ def _render_sync() -> None:
 
     with col_f:
         st.markdown(
-            f'<div style="border-left:3px solid {PALETTE["sky_blue"]};padding:6px 12px;">'
+            f'<div style="border-left:3px solid {PALETTE["encre"]};padding:6px 12px;">'
             f"<strong>Finance</strong><br>"
-            f'<span style="font-size:.8rem;opacity:.7;">CSV inbox → transactions / soldes</span>'
+            f'<span style="font-size:.85rem;">CSV inbox vers transactions / soldes</span>'
             f"</div>",
             unsafe_allow_html=True,
         )
@@ -540,9 +587,9 @@ def _render_sync() -> None:
 
     with col_score:
         st.markdown(
-            f'<div style="border-left:3px solid {PALETTE["sky_blue"]};padding:6px 12px;">'
+            f'<div style="border-left:3px solid {PALETTE["encre"]};padding:6px 12px;">'
             f"<strong>Scores hebdo</strong><br>"
-            f'<span style="font-size:.8rem;opacity:.7;">Recalcule le score 0-100 et le pentagone médian</span>'
+            f'<span style="font-size:.85rem;">Recalcule le score 0-100 et le pentagone médian</span>'
             f"</div>",
             unsafe_allow_html=True,
         )
@@ -565,9 +612,9 @@ def _render_sync() -> None:
 
     with col_init:
         st.markdown(
-            f'<div style="border-left:3px solid {PALETTE["amber"]};padding:6px 12px;">'
+            f'<div style="border-left:3px solid {PALETTE["ocre"]};padding:6px 12px;">'
             f"<strong>Base de données</strong><br>"
-            f'<span style="font-size:.8rem;opacity:.7;">Initialise le schéma et applique les migrations</span>'
+            f'<span style="font-size:.85rem;">Initialise le schéma et applique les migrations</span>'
             f"</div>",
             unsafe_allow_html=True,
         )
@@ -598,7 +645,8 @@ def _render_theme_manager() -> None:
     with col_info:
         st.markdown(f"**`{current}`**")
         st.caption(
-            "Les couleurs sont appliquées au redémarrage de l'app (Streamlit relit config.toml)."
+            "Variante affichée en ce moment. Pour passer du clair au sombre : menu « Réglages », en haut à droite. "
+            "Un thème change les couleurs, pas l'écriture ni le papier."
         )
     with col_sw:
         st.markdown(_theme.color_swatches_html(colors), unsafe_allow_html=True)
@@ -676,7 +724,7 @@ def _render_theme_manager() -> None:
     # ── Créer un nouveau thème ────────────────────────────────────────────────
     st.markdown("### Créer un nouveau thème")
 
-    with st.expander("+ Nouveau thème depuis des couleurs", expanded=False):
+    with st.expander("Nouveau thème depuis des couleurs", expanded=False):
         theme_name = st.text_input(
             "Nom du thème",
             placeholder="mon_theme_sombre",
@@ -684,14 +732,16 @@ def _render_theme_manager() -> None:
         )
         col_p, col_b = st.columns(2)
         with col_p:
-            new_primary = st.color_picker("Couleur primaire", "#ffb703", key="new_theme_primary")
+            new_primary = st.color_picker(
+                "Couleur primaire", _theme.primary(), key="new_theme_primary"
+            )
         with col_b:
-            new_bg = st.color_picker("Fond principal", "#023047", key="new_theme_bg")
+            new_bg = st.color_picker("Fond principal", _theme.bg(), key="new_theme_bg")
         col_sb, col_t = st.columns(2)
         with col_sb:
-            new_sbg = st.color_picker("Fond secondaire", "#012535", key="new_theme_sbg")
+            new_sbg = st.color_picker("Fond secondaire", _theme.secondary_bg(), key="new_theme_sbg")
         with col_t:
-            new_text = st.color_picker("Texte", "#8ecae6", key="new_theme_text")
+            new_text = st.color_picker("Texte", _theme.text(), key="new_theme_text")
 
         preview_colors = {
             "primaryColor": new_primary,
@@ -843,7 +893,7 @@ def _render_query_tool() -> None:
 
 
 def render() -> None:
-    st.header("SYSTEME — Synchronisation & Débogage")
+    st.header("Système, synchronisation & débogage")
 
     tab_pause, tab_sync, tab_themes, tab_db, tab_logs, tab_sql = st.tabs(
         ["Pause", "Synchronisation", "Thèmes", "Base de données", "Logs", "SQL"]

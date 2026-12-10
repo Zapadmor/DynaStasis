@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# installe les units systemd (synchronisation + sauvegarde + synchro Logos) et active timers/path
+# installe les units systemd (synchronisation, sauvegarde, export second-brain, synchro Logos) et active timers/path
 # usage : sudo bash scripts/systemd/install.sh
 
 set -e
@@ -18,6 +18,9 @@ sed -e "s|__USER__|$RUN_USER|" -e "s|__WORKDIR__|$REPO_DIR|" -e "s|__HOME__|$RUN
     "$SCRIPT_DIR/dynastasie-logos.service" > /etc/systemd/system/dynastasie-logos.service
 sed -e "s|__WORKDIR__|$REPO_DIR|" \
     "$SCRIPT_DIR/dynastasie-logos.path" > /etc/systemd/system/dynastasie-logos.path
+sed -e "s|__USER__|$RUN_USER|" -e "s|__WORKDIR__|$REPO_DIR|g" -e "s|__HOME__|$RUN_HOME|g" \
+    "$SCRIPT_DIR/dynastasie-second-brain.service" > /etc/systemd/system/dynastasie-second-brain.service
+cp "$SCRIPT_DIR/dynastasie-second-brain.timer" /etc/systemd/system/
 cp "$SCRIPT_DIR/dynastasie-sync.timer"   /etc/systemd/system/
 cp "$SCRIPT_DIR/dynastasie-backup.timer" /etc/systemd/system/
 
@@ -25,10 +28,10 @@ echo "[2/5] Rechargement du daemon systemd…"
 systemctl daemon-reload
 
 echo "[3/5] Activation + démarrage des timers et du watcher Logos…"
-systemctl enable --now dynastasie-sync.timer dynastasie-backup.timer dynastasie-logos.path
+systemctl enable --now dynastasie-sync.timer dynastasie-backup.timer dynastasie-second-brain.timer dynastasie-logos.path
 
 echo "[4/5] État :"
-systemctl status dynastasie-sync.timer dynastasie-backup.timer dynastasie-logos.path --no-pager
+systemctl status dynastasie-sync.timer dynastasie-backup.timer dynastasie-second-brain.timer dynastasie-logos.path --no-pager
 
 echo ""
 echo "[5/5] Prochain déclenchement :"

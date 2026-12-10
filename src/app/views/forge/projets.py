@@ -5,7 +5,6 @@ from __future__ import annotations
 import streamlit as st
 
 from src.app.components import PALETTE
-from src.app.theme import contrast_text as _contrast_text
 from src.services import projets
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -15,8 +14,7 @@ from src.services import projets
 
 def _badge(texte: str, color: str) -> None:
     st.markdown(
-        f'<span style="background:{color};color:{_contrast_text(color)};padding:3px 12px;'
-        f'border-radius:14px;font-size:.78rem;font-weight:700;">{texte}</span>',
+        f'<span style="color:{color}">{texte}</span>',
         unsafe_allow_html=True,
     )
 
@@ -28,7 +26,7 @@ def _render_projet(p: dict) -> None:
         if p["description"]:
             st.caption(p["description"])
     with col_badge:
-        _badge(f"{p['faites']}/{p['total']}", PALETTE["blue_green"])
+        _badge(f"{p['faites']}/{p['total']}", PALETTE["vert_de_gris"])
     if p["total"]:
         st.progress(p["faites"] / p["total"])
 
@@ -38,7 +36,7 @@ def _render_projet(p: dict) -> None:
         with c1:
             st.markdown(f"Phase courante : **{phase['titre']}**")
         with c2:
-            _badge("EN COURS", PALETTE["amber"])
+            _badge("En cours", PALETTE["ocre"])
         if phase["objectif"]:
             st.caption(f"Objectif : {phase['objectif']}")
         for t in phase["taches"]:
@@ -50,7 +48,7 @@ def _render_projet(p: dict) -> None:
             st.info(f"Prochaine étape : {phase['prochaine_etape']}")
         for note_title, note_body in phase["notes"]:
             st.markdown(
-                f'<div style="border-left:2px solid {PALETTE["amber"]};'
+                f'<div style="border-left:2px solid {PALETTE["ocre"]};'
                 f'padding:6px 14px;margin:8px 0;font-size:.85rem;">'
                 f"<strong>{note_title}</strong><br>"
                 f'<span style="white-space:pre-line;">{note_body}</span></div>',
@@ -68,16 +66,16 @@ def _render_projet(p: dict) -> None:
         with st.expander("Toutes les phases"):
             for ph in p["phases"]:
                 if ph["total"] and ph["faites"] == ph["total"]:
-                    mark = "✓"
+                    mark = "faite"
                 elif phase and ph["id"] == phase["id"]:
-                    mark = "▸"
+                    mark = "en cours"
                 else:
-                    mark = "○"
-                st.markdown(f"{mark} {ph['titre']} — {ph['faites']}/{ph['total']}")
+                    mark = "à venir"
+                st.markdown(f"{ph['titre']}, {mark}, {ph['faites']}/{ph['total']}")
 
 
 def _projets_gestion() -> None:
-    with st.expander("+ Gérer les projets"):
+    with st.expander("Gérer les projets"):
         with st.form("projet_nouveau", clear_on_submit=True):
             st.markdown("**Nouveau projet**")
             titre = st.text_input("Titre")

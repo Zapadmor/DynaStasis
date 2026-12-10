@@ -5,7 +5,7 @@
 set -e
 
 echo "[1/3] Arrêt et désactivation du timer/watcher…"
-systemctl disable --now dynastasie-sync.timer dynastasie-backup.timer dynastasie-logos.path 2>/dev/null || true
+systemctl disable --now dynastasie-sync.timer dynastasie-backup.timer dynastasie-second-brain.timer dynastasie-logos.path 2>/dev/null || true
 # Anciennes unités de bascule entre machines (retirées) : nettoyées si encore présentes
 systemctl disable --now dynastasie-bascule.path 2>/dev/null || true
 systemctl disable dynastasie-handoff.service 2>/dev/null || true
@@ -13,6 +13,7 @@ systemctl disable dynastasie-handoff.service 2>/dev/null || true
 echo "[2/3] Suppression des units…"
 rm -f /etc/systemd/system/dynastasie-sync.service /etc/systemd/system/dynastasie-backup.service /etc/systemd/system/dynastasie-backup.timer
 rm -f /etc/systemd/system/dynastasie-sync.timer
+rm -f /etc/systemd/system/dynastasie-second-brain.service /etc/systemd/system/dynastasie-second-brain.timer
 rm -f /etc/systemd/system/dynastasie-logos.service /etc/systemd/system/dynastasie-logos.path
 rm -f /etc/systemd/system/dynastasie-bascule.service /etc/systemd/system/dynastasie-bascule.path
 rm -f /etc/systemd/system/dynastasie-handoff.service

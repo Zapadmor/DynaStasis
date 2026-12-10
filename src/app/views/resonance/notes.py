@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from src.app.components import GRAY, PALETTE
+from src.app.components import PALETTE
 from src.app.views.resonance.chantiers import _render_chantiers
 from src.core.tz import today_local
 from src.services import npt
@@ -13,17 +13,17 @@ from src.services import npt
 # TAB 4 : NOTES POUR TROP TARD
 # ─────────────────────────────────────────────────────────────────────────────
 
-_ETAT_COLORS = {
-    "En vie et proche": PALETTE["blue_green"],
-    "En vie et distant": PALETTE["sky_blue"],
-    "Mort": GRAY,
+_ETAT_TEINTES = {
+    "En vie et proche": "vert_de_gris",
+    "En vie et distant": "encre",
+    "Mort": "gris",
 }
 _ETAT_ORDER = ["En vie et proche", "Mort", "En vie et distant", ""]
-_LIEN_COLORS = {
-    "Famille": PALETTE["amber"],
-    "Amour": "#b84c8e",
-    "Amis": PALETTE["blue_green"],
-    "Complexe": GRAY,
+_LIEN_TEINTES = {
+    "Famille": "ocre",
+    "Amour": "sanguine",
+    "Amis": "vert_de_gris",
+    "Complexe": "gris",
 }
 
 
@@ -53,10 +53,10 @@ def _render_carnet() -> None:
         groupe = [p for p in persons if p["etat"] == etat_groupe]
         if not groupe:
             continue
-        color = _ETAT_COLORS.get(etat_groupe, GRAY)
+        color = PALETTE[_ETAT_TEINTES.get(etat_groupe, "gris")]
         st.markdown(
             f'<div style="border-left:3px solid {color};padding:3px 14px;margin:18px 0 10px;">'
-            f'<strong style="font-size:.9rem;text-transform:uppercase;letter-spacing:.08em;">'
+            f'<strong style="font-size:.9rem;">'
             f"{etat_groupe}</strong></div>",
             unsafe_allow_html=True,
         )
@@ -68,13 +68,11 @@ def _render_carnet() -> None:
                 lien.strip() for lien in (person["liens"] or "").split(",") if lien.strip()
             ]
             liens_html = " ".join(
-                f'<span style="font-size:.72rem;padding:1px 6px;border-radius:3px;'
-                f'background:{_LIEN_COLORS.get(lien, GRAY)}22;color:{_LIEN_COLORS.get(lien, GRAY)};">'
-                f"{lien}</span>"
+                f'<span style="color:{PALETTE[_LIEN_TEINTES.get(lien, "gris")]};">{lien}</span>'
                 for lien in liens_list
             )
             prox_html = (
-                f'<span style="font-size:.78rem;opacity:.6;">{person["proximite"]}%</span>'
+                f'<span style="font-size:.85rem;">{person["proximite"]}%</span>'
                 if person["proximite"] is not None
                 else ""
             )
@@ -93,7 +91,7 @@ def _render_carnet() -> None:
                     st.markdown(
                         f'<div style="border-left:2px solid {color}40;padding:6px 12px;'
                         f'margin:4px 0;font-size:.88rem;">'
-                        f'<span style="font-size:.75rem;opacity:.55;">{date_display}</span><br>'
+                        f'<span style="font-size:.85rem;5;">{date_display}</span><br>'
                         f'<span style="white-space:pre-wrap;">{contenu}</span></div>',
                         unsafe_allow_html=True,
                     )
@@ -101,7 +99,7 @@ def _render_carnet() -> None:
                     st.caption("Aucune note pour cette personne.")
 
             st.markdown(
-                '<hr style="border:none;border-top:1px solid #8ecae620;margin:6px 0;">',
+                "<hr>",
                 unsafe_allow_html=True,
             )
 

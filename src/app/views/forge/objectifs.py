@@ -5,21 +5,20 @@ from __future__ import annotations
 import streamlit as st
 
 from src.app.components import PALETTE
-from src.app.theme import contrast_text as _contrast_text
 from src.services import objectifs as objectifs_service
 
 # ── Objectifs ─────────────────────────────────────────────────────────────────
 
-_PILIER_COLORS = {
-    "FORGE": PALETTE["amber"],
-    "LOGOS": PALETTE["blue_green"],
-    "VIGUEUR": PALETTE["tiger"],
-    "RESONNANCE": PALETTE["sky_blue"],
-    "SYSTEME": "#666666",
+_PILIER_TEINTES = {
+    "FORGE": "ocre",
+    "LOGOS": "vert_de_gris",
+    "VIGUEUR": "sanguine",
+    "RESONNANCE": "encre",
+    "SYSTEME": "gris",
 }
 
 _PRIORITE_LABELS = {1: "Haute", 2: "Normale", 3: "Basse"}
-_PRIORITE_COLORS = {1: PALETTE["tiger"], 2: PALETTE["amber"], 3: PALETTE["sky_blue"]}
+_PRIORITE_TEINTES = {1: "sanguine", 2: "ocre", 3: "encre"}
 
 # ─────────────────────────────────────────────────────────────────────────────
 # HELPERS OBJECTIFS — CRUD SQLite
@@ -57,7 +56,7 @@ def _tab_objectifs() -> None:
     st.markdown("")
 
     # ── Formulaire nouvel objectif ────────────────────────────────────────────
-    with st.expander("+ Nouvel objectif", expanded=False):
+    with st.expander("Nouvel objectif", expanded=False):
         with st.form("form_new_obj", clear_on_submit=True):
             col_t, col_p = st.columns([3, 1])
             with col_t:
@@ -89,7 +88,7 @@ def _tab_objectifs() -> None:
     objectifs, err = objectifs_service.charger_objectifs()
     if err:
         st.error(f"Erreur DB : {err}")
-        st.caption("Cliquez sur 🔄 Synchroniser pour appliquer les migrations manquantes.")
+        st.caption("Cliquez sur « Synchroniser » pour appliquer les migrations manquantes.")
         return
     if not objectifs:
         st.info("Aucun objectif actif. Créez-en un ci-dessus.")
@@ -101,23 +100,21 @@ def _tab_objectifs() -> None:
         done_count = sum(1 for t in taches if t["statut"] == "fait")
         total_count = len(taches)
         pct = done_count / total_count if total_count > 0 else 0.0
-        pilier_color = _PILIER_COLORS.get(obj["pilier"], "#666666")
+        pilier_color = PALETTE[_PILIER_TEINTES.get(obj["pilier"], "gris")]
 
         # ── En-tête objectif ──────────────────────────────────────────────────
-        col_head, col_del = st.columns([11, 1])
+        col_head, col_del = st.columns([9, 2])
         with col_head:
             echeance_str = (
-                f' · <span style="opacity:.6;font-size:.8rem;">{obj["date_cible"]}</span>'
+                f' · <span style="font-size:.85rem;">{obj["date_cible"]}</span>'
                 if obj.get("date_cible")
                 else ""
             )
             st.markdown(
                 f'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">'
-                f'<span style="font-weight:700;font-size:1rem;">{obj["titre"]}</span>'
-                f'<span style="background:{pilier_color};color:{_contrast_text(pilier_color)};padding:2px 10px;'
-                f'border-radius:12px;font-size:.72rem;font-weight:700;">{obj["pilier"]}</span>'
-                f'<span style="background:var(--secondary-background-color);color:var(--text-color);padding:2px 10px;'
-                f'border-radius:12px;font-size:.72rem;">{obj["statut"]}</span>'
+                f'<span class="plume">{obj["titre"]}</span>'
+                f'<span style="color:{pilier_color}">{obj["pilier"].capitalize()}</span>'
+                f"<span>{obj['statut']}</span>"
                 f"{echeance_str}"
                 f"</div>",
                 unsafe_allow_html=True,
@@ -125,7 +122,7 @@ def _tab_objectifs() -> None:
             if obj.get("description"):
                 st.caption(obj["description"])
         with col_del:
-            if st.button("✕", key=f"del_obj_{obj['id']}", help="Archiver cet objectif"):
+            if st.button("Archiver", key=f"del_obj_{obj['id']}", help="Archiver cet objectif"):
                 objectifs_service.archiver_objectif(obj["id"])
                 st.rerun()
 
@@ -151,33 +148,38 @@ def _tab_objectifs() -> None:
             c_chk, c_lbl, c_del = st.columns([1, 11, 1])
             with c_chk:
                 new_val = st.checkbox(
-                    "", value=t_done, key=f"tache_{tache['id']}", label_visibility="collapsed"
+                    tache["titre"],
+                    value=t_done,
+                    key=f"tache_{tache['id']}",
+                    label_visibility="collapsed",
                 )
                 if new_val != t_done:
                     objectifs_service.cocher_tache(tache["id"], new_val)
                     st.rerun()
             with c_lbl:
-                prio_color = _PRIORITE_COLORS.get(tache["priorite"], "#666666")
-                strike = "text-decoration:line-through;opacity:.45;" if t_done else ""
+                prio_color = PALETTE[_PRIORITE_TEINTES.get(tache["priorite"], "gris")]
+                strike = "text-decoration:line-through;" if t_done else ""
                 echeance = (
-                    f'<span style="opacity:.5;font-size:.78rem;"> · {tache["date_echeance"]}</span>'
+                    f'<span style="font-size:.85rem;"> · {tache["date_echeance"]}</span>'
                     if tache.get("date_echeance")
                     else ""
                 )
                 st.markdown(
                     f'<div style="{strike}font-size:.88rem;padding:4px 0;">'
-                    f'<span style="color:{prio_color};margin-right:6px;">●</span>'
+                    f'<span style="color:{prio_color};margin-right:6px;">P{tache["priorite"]}</span>'
                     f"{tache['titre']}{echeance}"
                     f"</div>",
                     unsafe_allow_html=True,
                 )
             with c_del:
-                if st.button("✕", key=f"del_tache_{tache['id']}", help="Supprimer la tâche"):
+                if st.button(
+                    "Supprimer", key=f"del_tache_{tache['id']}", help="Supprimer la tâche"
+                ):
                     objectifs_service.supprimer_tache(tache["id"])
                     st.rerun()
 
         # ── Formulaire ajout tâche ────────────────────────────────────────────
-        with st.expander(f"+ Tâche pour « {obj['titre']} »", expanded=False):
+        with st.expander(f"Tâche pour « {obj['titre']} »", expanded=False):
             with st.form(f"form_tache_{obj['id']}", clear_on_submit=True):
                 c_tt, c_tp = st.columns([3, 1])
                 with c_tt:

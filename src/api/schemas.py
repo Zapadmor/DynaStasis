@@ -114,3 +114,7 @@ class WorkoutOut(BaseModel):
     duration_min: float | None = None
     number: int = 0  # « Entraînement n° X » (rang dans l'historique)
     volume_kg: float | None = None  # somme (poids du corps + lest) x reps des séries validées
+
+
+class FocusIn(BaseModel):
+    choix: str = Field(max_length=40)  # « terminer », « LIBRE » ou un tag de focus_manager

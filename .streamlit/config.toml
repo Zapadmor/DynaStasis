@@ -1,39 +1,65 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# DynaStasie — Streamlit configuration
-# Couleurs : src/styles.toml (lu par src/styles.py, pas par Streamlit)
+# DynaStasie — configuration Streamlit
+# Couleurs des données : src/styles.toml. Habillage « Manuscrit » : src/app/static/custom.css
 # ─────────────────────────────────────────────────────────────────────────────
 
 [theme]
-primaryColor             = "#d4af37"
-backgroundColor          = "#121212"
-secondaryBackgroundColor = "#1a1a1a"
-textColor                = "#f5f5f3"
-font                     = "Satoshi"
-headingFont              = "Satoshi"
-baseFontWeight           = 300
-headingFontWeights       = [600, 600, 600, 500, 400, 400]
+font               = "Fell, Georgia, serif"
+headingFont        = "Plume, cursive"
+baseFontSize       = 18
+baseFontWeight     = 400
+headingFontSizes   = ["4rem", "3.25rem", "2.3rem", "1.9rem", "1.6rem", "1.4rem"]
+headingFontWeights = [400, 400, 400, 400, 400, 400]
+baseRadius         = "none"
+buttonRadius       = "none"
+showSidebarBorder  = false
 
-# ── Déclaration police auto-hébergée (Satoshi Variable) ───────────────────────
-# Fichiers dans src/app/static/fonts/ — servis à /app/static/fonts/<fichier>
-# ref : https://docs.streamlit.io/develop/concepts/configuration/theming-customize-fonts
+# Les deux variantes : Streamlit suit le système, ou le choix fait dans « Réglages ».
+# Le gestionnaire de thèmes (Système → Thèmes) réécrit les quatre couleurs d'une section.
+[theme.light]
+primaryColor             = "#5a3214"
+backgroundColor          = "#f1e6cc"
+secondaryBackgroundColor = "#e8dbbb"
+textColor                = "#3a1f0d"
+borderColor              = "#b79f78"
+
+[theme.light.sidebar]
+backgroundColor          = "#f1e6cc"
+secondaryBackgroundColor = "#e8dbbb"
+
+[theme.dark]
+primaryColor             = "#d9bb85"
+backgroundColor          = "#14110d"
+secondaryBackgroundColor = "#211c15"
+textColor                = "#efe6d3"
+borderColor              = "#5c4f3d"
+
+[theme.dark.sidebar]
+backgroundColor          = "#14110d"
+secondaryBackgroundColor = "#211c15"
+
+# ── Polices auto-hébergées (licences OFL à côté des fichiers) ─────────────────
 [[theme.fontFaces]]
-family = "Satoshi"
-url    = "app/static/fonts/Satoshi-Variable.woff2"
-weight = "300 900"
-style  = "normal"
+family = "Plume"
+url    = "app/static/fonts/BilboSwashCaps-Regular.woff2"
 
 [[theme.fontFaces]]
-family = "Satoshi"
-url    = "app/static/fonts/Satoshi-Variable.woff"
-weight = "300 900"
-style  = "normal"
+family = "Fell"
+url    = "app/static/fonts/IMFellEnglish-Regular.woff2"
+
+# Dans IM Fell, le 1 se lit comme un I : chiffres pris dans EB Garamond
+[[theme.fontFaces]]
+family       = "Fell"
+url          = "app/static/fonts/EBGaramond-500.woff2"
+unicodeRange = "U+30-39"
 
 [[theme.fontFaces]]
-family = "Satoshi"
-url    = "app/static/fonts/Satoshi-Variable.ttf"
-weight = "300 900"
-style  = "normal"
+family       = "Plume"
+url          = "app/static/fonts/EBGaramond-500.woff2"
+unicodeRange = "U+30-39"
 
+[client]
+toolbarMode = "viewer"
 
 [server]
 headless             = true

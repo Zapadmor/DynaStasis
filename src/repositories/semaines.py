@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+from datetime import date, timedelta
 
 
 def id_par_debut(conn: sqlite3.Connection, week_start: str) -> int | None:
@@ -42,6 +43,16 @@ def inserer(
         (week_start, week_label, mode_actif, int(is_frozen)),
     )
     return cur.lastrowid
+
+
+def creer_journees(conn: sqlite3.Connection, week_id: int, debut: date, nombre: int) -> None:
+    """Ajoute les journées manquantes de `habitude_logs` ; celles qui existent restent intactes."""
+    jours = [debut + timedelta(days=i) for i in range(nombre)]
+    conn.executemany(
+        "INSERT INTO habitude_logs (date_log, jour_label, semaine_id) VALUES (?, ?, ?)"
+        " ON CONFLICT(date_log) DO NOTHING",
+        [(j.isoformat(), j.strftime("%A"), week_id) for j in jours],
+    )
 
 
 def minutes_deep_focus(conn: sqlite3.Connection, week_id: int) -> float:

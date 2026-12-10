@@ -25,8 +25,8 @@
 | `src/pillars/` | registre des piliers : navigation, commandes CLI et sources de synchronisation (un module par pilier) |
 | `src/repositories/` | accès aux données : SQL pur (`projets`, `semaines`, `audits`, `npt`, `vigueur`, `finance`, `objectifs`, `schema`) |
 | `src/services/` | règles métier au-dessus des repositories (`semaines` : semaine ISO, gel, cascade ; `audits`, `vigueur`, `workouts`, `finance`, `objectifs`, `projets`, `npt`) |
-| `src/core/` | `focus_manager`, `habit_manager`, `profile`, `user_config`, `tz`, `demo`, `sync_runner` (le code historique migre vers `services/` au fil des chantiers) |
-| `src/app/` | interface : `ui_main.py` (navigation construite depuis le registre), `components.py` (barre latérale, thème), `views/` (une page par pilier ; les plus grosses sont des paquets, un module par onglet : `forge/`, `resonance/`, `vigueur/`) |
+| `src/core/` | `focus_manager`, `profile`, `user_config`, `tz`, `demo`, `sync_runner` (le code historique migre vers `services/` au fil des chantiers) |
+| `src/app/` | interface : `ui_main.py` (navigation construite depuis le registre), `components.py` (habillage, réglages), `vitruve.py` et `static/` (dessin, habillages Manuscrit et Ops), `views/` (une page par pilier ; les plus grosses sont des paquets, un module par onglet : `forge/`, `resonance/`, `vigueur/`) |
 | `src/database/connection.py` | connexion, migrations, `db_session()` |
 | `db/` | `schema.sql` (schéma de base), `migrations/` |
 | `config/` | `user.toml.example` |
@@ -37,7 +37,7 @@
 
 | Champ | Rôle |
 |---|---|
-| `key`, `label`, `icon`, `url_path` | identité dans la navigation et dans `[piliers] actifs` |
+| `key`, `label`, `url_path` | identité dans la navigation et dans `[piliers] actifs` |
 | `render(semaine_courante)` | affiche la page (import paresseux de la vue : `main.py` n'a pas besoin de Streamlit) |
 | `sync` | commande CLI de synchronisation propre au pilier (facultatif) |
 | `commands` | autres commandes CLI (par exemple `strava-auth`) |
@@ -66,7 +66,7 @@ Les tests d'un repository utilisent la fixture `conn` (base temporaire migrée) 
 
 1. Une source (bot ou saisie) écrit dans une table à grain **jour** : `vigueur_entries`, `habitude_logs`, `focus_sessions`, `screen_sessions`.
 2. `get_or_create_week_id(date)` retrouve ou crée la ligne de la semaine ISO dans `semaines_audit` (clé naturelle : `week_start`, le lundi). Elle y fixe le mode (`sequences_mode`) et le drapeau de gel (`system_freezes`).
-3. **Cascade** (`trigger_cascade_week`) : recalcule les cumuls de la semaine (focus, habitudes, engagement, projets de fond) dans `semaines_audit`, puis le score depuis la vue `v_score_semaine`.
+3. **Cascade** (`trigger_cascade_week`, lancée sans saisie par `semaines.actualiser` : toutes les 5 minutes quand l'application est ouverte, et après chaque `main.py sync`) : recalcule les cumuls de la semaine (focus, habitudes, engagement, projets de fond) dans `semaines_audit`, puis le score depuis la vue `v_score_semaine`.
 4. Les vues lisent les seuils dans `score_config` et `modes_config`, recopiées depuis `config/user.toml` à chaque initialisation de la base.
 5. L'interface lit principalement les vues (`v_score_semaine`, `v_progression_quotidienne`, `v_vigueur_hebdo`, `v_habitudes_hebdo`, `v_net_worth_actuel`).
 

@@ -49,11 +49,11 @@ _MATELAS = [
 ]
 
 _DEADLINES = [
-    {"Date": "01/03/2026", "Objectif": "Matelas 6 000 € FU validé", "Statut": "ACCOMPLI"},
+    {"Date": "01/03/2026", "Objectif": "Matelas 6 000 € FU validé", "Statut": "Accompli"},
     {
         "Date": "01/03/2027",
         "Objectif": "Budget Iron-man 1 500 € (vélo 1 000€ + équip. 500€)",
-        "Statut": "À VENIR",
+        "Statut": "À venir",
     },
 ]
 
@@ -117,8 +117,8 @@ def _tab_finance() -> None:
                 is_av = "AV" in nom.upper() or "LINXEA" in nom.upper()
                 done = (invest["pea"] and is_pea) or (invest["av_fe"] and is_av)
                 montant_reel = invest["pea_montant"] if is_pea else invest["av_montant"]
-                color = PALETTE["blue_green"] if done else PALETTE["amber"]
-                icon = "✓" if done else "⚠"
+                color = PALETTE["vert_de_gris"] if done else PALETTE["ocre"]
+                statut = "Versé" if done else "À verser"
                 detail = p.get("detail", "")
                 montant_str = (
                     f"{montant_reel:,.0f} € / {montant_cible:,.0f} €"
@@ -127,11 +127,11 @@ def _tab_finance() -> None:
                 )
                 st.markdown(
                     f'<div style="border-left:3px solid {color};padding:8px 14px;'
-                    f'margin-bottom:10px;border-radius:0 8px 8px 0;">'
-                    f'<span style="color:{color};font-weight:700;">{icon}</span> '
+                    f'margin-bottom:10px;">'
+                    f'<span style="color:{color};">{statut}</span> '
                     f'<strong style="font-size:.9rem;">{nom}</strong><br>'
-                    f'<span style="font-size:.8rem;opacity:.75;">{montant_str}</span><br>'
-                    f'<span style="font-size:.75rem;opacity:.55;">{detail}</span>'
+                    f'<span style="font-size:.85rem;5;">{montant_str}</span><br>'
+                    f'<span style="font-size:.85rem;5;">{detail}</span>'
                     f"</div>",
                     unsafe_allow_html=True,
                 )
@@ -439,7 +439,6 @@ def _tab_finance() -> None:
         "**Analyse stratégique (Conseil Alexandre) :**  \n"
         "Matelas de sécurité à doubler à 6 000 €. ETF CAC à capitalisation. "
         "Répartition 50/50 fonds euros / UC diversifiés sur AV Linxea Suravenir 2.",
-        icon=None,
     )
 
     col_m, col_d = st.columns([1.2, 1], gap="large")
@@ -463,11 +462,11 @@ def _tab_finance() -> None:
     with col_d:
         st.markdown("#### Deadlines budgétaires")
         for d in _DEADLINES:
-            color = PALETTE["blue_green"] if d["Statut"] == "ACCOMPLI" else PALETTE["amber"]
+            color = PALETTE["vert_de_gris"] if d["Statut"] == "Accompli" else PALETTE["ocre"]
             st.markdown(
                 f'<div style="border-left:3px solid {color};padding:6px 14px;margin-bottom:8px;">'
                 f"<strong>{d['Date']}</strong><br>{d['Objectif']}<br>"
-                f'<span style="font-size:.8rem;color:{color};">{d["Statut"]}</span>'
+                f'<span style="font-size:.85rem;color:{color};">{d["Statut"]}</span>'
                 f"</div>",
                 unsafe_allow_html=True,
             )
