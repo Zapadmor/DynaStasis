@@ -7,6 +7,8 @@ import shutil
 import socket
 import subprocess
 import time
+from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
@@ -33,9 +35,10 @@ _MDNS_WAIT_S = 10  # attente maximale de l'apparition de l'appareil après déco
 # 39309, 42987, 46253). Quand le téléphone n'annonce pas son service en mDNS, on le cherche
 # par balayage de ce seul intervalle, et uniquement sur l'hôte configuré (SAMSUNG_ADB_HOST).
 _SCAN_PORTS = range(30000, 50001)
-_SCAN_TIMEOUT_S = 0.3
-_SCAN_BUDGET_S = 15.0
-_SCAN_WORKERS = 500
+_SCAN_BUDGET_S = 30.0
+# (délai, connexions simultanées) : un Wi-Fi ou un VPN chargé perd près de la moitié des réponses de la
+# première passe ; les ports restés muets sont redemandés plus lentement, sinon le bon peut être raté.
+_SCAN_PASSES = ((0.3, 500), (0.6, 200), (1.0, 150), (2.0, 100))
 
 _EVENT_RE = re.compile(r'time="(?P<ts>[^"]+)" type=(?P<type>\S+) package=(?P<pkg>\S+)')
 
@@ -141,33 +144,50 @@ def pick_device(devices_output: str, host: str = "") -> str | None:
     return None
 
 
+def _sonder(ip: str, port: int, timeout: float) -> bool | None:
+    """True : port ouvert. False : refusé, donc l'hôte est là. None : aucune réponse."""
+    try:
+        with socket.create_connection((ip, port), timeout=timeout):
+            return True
+    except ConnectionRefusedError:
+        return False
+    except OSError:
+        return None
+
+
+def hote_repond(host: str) -> bool:
+    """L'hôte accepte ou refuse au moins une connexion (trois essais : un téléphone en veille tarde)."""
+    try:
+        ip = socket.gethostbyname(host)
+    except OSError:
+        return False
+    return any(_sonder(ip, port, 2.0) is not None for port in _SCAN_PORTS[:3])
+
+
 def open_ports(
-    host: str,
-    ports: range = _SCAN_PORTS,
-    timeout: float = _SCAN_TIMEOUT_S,
-    budget_s: float = _SCAN_BUDGET_S,
+    host: str, ports: Sequence[int] = _SCAN_PORTS, budget_s: float = _SCAN_BUDGET_S
 ) -> list[int]:
     """Ports TCP ouverts de `host` dans `ports` ; liste vide si l'hôte ne se résout pas ou ne
     répond pas. Le balayage s'arrête après `budget_s` secondes quoi qu'il arrive."""
-    from concurrent.futures import ThreadPoolExecutor  # noqa: PLC0415
-
     try:
         ip = socket.gethostbyname(host)
     except OSError:
         return []
     fin = time.monotonic() + budget_s
+    ouverts: list[int] = []
+    muets = list(ports)
+    for timeout, workers in _SCAN_PASSES:
 
-    def sonde(port: int) -> int | None:
-        if time.monotonic() > fin:
-            return None
-        try:
-            with socket.create_connection((ip, port), timeout=timeout):
-                return port
-        except OSError:
-            return None
+        def sonde(port: int, timeout: float = timeout) -> bool | None:
+            return None if time.monotonic() > fin else _sonder(ip, port, timeout)
 
-    with ThreadPoolExecutor(max_workers=_SCAN_WORKERS) as pool:
-        return sorted(p for p in pool.map(sonde, ports) if p is not None)
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            etats = list(zip(muets, pool.map(sonde, muets), strict=True))
+        ouverts += [p for p, etat in etats if etat]
+        muets = [p for p, etat in etats if etat is None]
+        if not muets or time.monotonic() > fin:
+            break
+    return sorted(ouverts)
 
 
 def _is_system_package(package: str) -> bool:
@@ -193,6 +213,7 @@ class AdbClient:
         # Plusieurs `SAMSUNG_ADB_HOST` possibles (un par réseau Wi-Fi) : on les essaie tous.
         self.hosts = [host] if host else get_secret_all("samsung", "adb_host")
         self.host = self.hosts[0] if self.hosts else ""
+        self.presents: list[str] = []  # hôtes qui répondent, connus après le balayage
         # Le port fixe n'existe qu'avec l'ancien `adb tcpip` : repli utilisé seulement s'il est configuré.
         port_cfg = port or get_secret("samsung", "adb_port") or ""
         self.port = int(port_cfg) if port_cfg else None
@@ -268,7 +289,10 @@ class AdbClient:
         """Repli quand le téléphone n'annonce pas son service mDNS : cherche le port du débogage
         sans fil sur l'hôte configuré et s'y connecte. Le port du jumelage, ouvert seulement
         pendant le jumelage, est essayé comme les autres et ignoré s'il ne donne pas d'appareil."""
-        for host in self.hosts:
+        with ThreadPoolExecutor() as pool:
+            reponses = list(pool.map(hote_repond, self.hosts))
+        self.presents = [h for h, present in zip(self.hosts, reponses, strict=True) if present]
+        for host in self.presents:
             print(f"[ADB] balayage des ports 30000-50000 de {host}…", flush=True)
             for port in open_ports(host):
                 addr = f"{host}:{port}"
@@ -309,6 +333,12 @@ class AdbClient:
         # 4. Dernier repli : IP et port fixes, seulement si SAMSUNG_ADB_PORT est configuré
         #    (ancien `adb tcpip`). Plus de port 5555 par défaut : il n'existe pas en débogage sans fil.
         if not self.target:
+            if self.presents:
+                raise RuntimeError(
+                    f"{', '.join(self.presents)} répond, mais aucun port de débogage n'y donne accès au "
+                    "téléphone. Si c'est bien lui, réactivez le débogage sans fil (Options pour les "
+                    "développeurs) : Android peut le couper au redémarrage ou au changement de réseau."
+                )
             essayes = f" Hôtes essayés : {', '.join(self.hosts)}." if self.hosts else ""
             raise RuntimeError(
                 "Aucun téléphone trouvé (mDNS, puis balayage des ports 30000-50000)."

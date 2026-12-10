@@ -55,6 +55,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pas
 - `today_paris` / `now_paris` deviennent `today_local` / `now_local` (fuseau configurable).
 
 ### Corrigé
+- Temps d'écran ADB : le balayage redemande les ports restés sans réponse (près de la moitié en Wi-Fi ou VPN chargé), saute les hôtes absents, et l'erreur précise quand le téléphone répond mais que le débogage sans fil est coupé.
 - `python main.py logos` (et la synchro) signale clairement l'échec d'ADB : message `[ÉCHEC ADB]` et code de retour 1, au lieu d'un « ok » qui réutilisait le cache sans le dire.
 - ADB : le téléphone jumelé est d'abord retrouvé par mDNS (indépendant du réseau), l'IP `SAMSUNG_ADB_HOST` n'est plus qu'un repli et devient facultative en local.
 - Petits graphiques 7 j de Vigueur : étiquettes « jj/mm » en axe catégoriel (elles s'affichaient « Mar 2010 »).
