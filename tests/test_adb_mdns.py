@@ -51,6 +51,7 @@ def _client(monkeypatch, faux, host="", hotes=(), port=None):
     monkeypatch.setattr(stc, "get_secret", lambda *a, **k: None)
     monkeypatch.setattr(stc, "get_secret_all", lambda *a, **k: list(hotes))
     monkeypatch.setattr(stc, "open_ports", lambda host, *a, **k: [])  # jamais de vrai balayage
+    monkeypatch.setattr(stc, "hote_repond", lambda host: False)
     client = stc.AdbClient(host=host or None, port=port)
     monkeypatch.setattr(client, "_adb", faux)
     return client
@@ -111,6 +112,7 @@ def test_balayage_essaie_chaque_hote(monkeypatch):
         return [42987] if host == "192.168.1.237" else []
 
     monkeypatch.setattr(stc, "open_ports", ports)
+    monkeypatch.setattr(stc, "hote_repond", lambda host: True)
     client.connect()
     assert vus == hotes
     assert client.host == "192.168.1.237"
@@ -125,6 +127,7 @@ def test_balayage_des_ports_quand_le_mdns_est_vide(monkeypatch):
     )
     client = _client(monkeypatch, faux, host="192.168.1.20")
     monkeypatch.setattr(stc, "open_ports", lambda host, *a, **k: [42987])
+    monkeypatch.setattr(stc, "hote_repond", lambda host: True)
     client.connect()
     assert client.target == "192.168.1.20:42987"
     assert ["connect", "192.168.1.20:42987"] in faux.appels
@@ -143,6 +146,7 @@ def test_balayage_deconnecte_le_port_de_jumelage(monkeypatch):
     )
     client = _client(monkeypatch, faux, host="192.168.1.20")
     monkeypatch.setattr(stc, "open_ports", lambda host, *a, **k: [43969, 42987])
+    monkeypatch.setattr(stc, "hote_repond", lambda host: True)
     client.connect()
     assert ["disconnect", "192.168.1.20:43969"] in faux.appels
     assert client.target == "192.168.1.20:42987"
@@ -155,7 +159,27 @@ def test_open_ports_trouve_un_port_local():
         srv.bind(("127.0.0.1", 0))
         srv.listen()
         port = srv.getsockname()[1]
-        assert stc.open_ports("127.0.0.1", range(port - 2, port + 3), timeout=0.2) == [port]
+        assert stc.open_ports("127.0.0.1", range(port - 2, port + 3)) == [port]
+
+
+def test_open_ports_redemande_les_ports_muets(monkeypatch):
+    """La première passe perd la réponse du bon port : il est retrouvé à la suivante."""
+    vus = []
+
+    def sonder(ip, port, timeout):
+        vus.append(port)
+        return (None if vus.count(port) == 1 else True) if port == 42987 else False
+
+    monkeypatch.setattr(stc, "_sonder", sonder)
+    assert stc.open_ports("127.0.0.1", range(42980, 42990)) == [42987]
+    assert len(vus) == 11  # les ports refusés ne sont pas redemandés
+
+
+def test_debogage_coupe_nomme_dans_l_erreur(monkeypatch):
+    client = _client(monkeypatch, _Faux(devices=[_liste()]), hotes=["192.168.1.20", "192.168.1.26"])
+    monkeypatch.setattr(stc, "hote_repond", lambda host: host == "192.168.1.20")
+    with pytest.raises(RuntimeError, match="^192.168.1.20 répond.*réactivez le débogage sans fil"):
+        client.connect()
 
 
 def test_open_ports_hote_inconnu():
