@@ -7,6 +7,7 @@ __pycache__/
 *.pyc
 db/dynastasie.db
 db/*.db
+db/apparence.txt
 .streamlit/secrets.toml
 docs/private/
 
