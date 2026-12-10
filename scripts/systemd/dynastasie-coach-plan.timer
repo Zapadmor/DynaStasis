@@ -1,0 +1,9 @@
+[Unit]
+Description=DynaStasie — coach : chaque dimanche à 19 h, plan proposé si celui en cours finit dans la semaine
+
+[Timer]
+OnCalendar=Sun *-*-* 19:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

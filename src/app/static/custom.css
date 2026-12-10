@@ -1023,3 +1023,31 @@ button[aria-label="Close"]::after {
     }
   }
 }
+
+/* ── À valider : propositions du coach en attente, en tête du feuillet ─── */
+.st-key-a_valider {
+  gap: 0.1rem;
+  margin: 0 0 0.9rem;
+  padding: 0.5rem 0 0.5rem 0.8rem;
+  border-left: 3px solid light-dark(#8f2a17, #e8927a);
+  color: light-dark(#8f2a17, #e8927a);
+}
+.st-key-a_valider p.a-valider-titre {
+  margin: 0 0 0.2rem;
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+  font-size: 1.05rem;
+}
+.st-key-a_valider button {
+  justify-content: flex-start;
+  min-height: 44px;
+  padding: 0;
+  color: inherit !important;
+  text-align: left;
+}
+.st-key-a_valider button p {
+  color: inherit !important;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}

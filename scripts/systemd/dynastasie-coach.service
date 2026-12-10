@@ -1,0 +1,12 @@
+[Unit]
+Description=DynaStasie — coach : génération (claude) ou écriture dans l'agenda (sb) demandée depuis l'UI
+
+[Service]
+Type=oneshot
+User=__USER__
+WorkingDirectory=__WORKDIR__
+Environment=HOME=__HOME__
+Environment=PATH=__HOME__/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/env bash __WORKDIR__/scripts/handle_coach_request.sh
+SyslogIdentifier=dynastasie-coach
+TimeoutStartSec=1800

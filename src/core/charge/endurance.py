@@ -90,6 +90,16 @@ def hrss(streams: Mapping[str, Sequence[float]], params: HrssParams) -> float:
     return float(100.0 * np.sum(per_min * dt / 60.0) / reference)
 
 
+def couverture_fc(streams: Mapping[str, Sequence[float]]) -> float:
+    """Part du temps en mouvement où la FC est connue (0 à 1). La HRSS ne compte que cette part."""
+    hr = _array(streams, "heartrate")
+    if hr is None or len(hr) == 0:
+        return 0.0
+    dt = _dt(streams, len(hr)) * _mask_en_mouvement(streams, len(hr))
+    total = float(np.sum(dt))
+    return float(np.sum(dt * (np.nan_to_num(hr) > 0)) / total) if total > 0 else 0.0
+
+
 def normalized_power(watts: Sequence[float], window_s: int = 30) -> float:
     """Puissance normalisée : moyenne glissante 30 s, puis moyenne d'ordre 4 (échantillonnage 1 Hz)."""
     p = np.nan_to_num(np.asarray(watts, dtype=float))

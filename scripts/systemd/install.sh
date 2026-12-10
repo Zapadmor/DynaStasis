@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# installe les units systemd (synchronisation, sauvegarde, export second-brain, synchro Logos) et active timers/path
+# installe les units systemd (synchronisation, sauvegarde, export second-brain, synchro Logos, coach) et active timers/path
 # usage : sudo bash scripts/systemd/install.sh
 
 set -e
@@ -21,6 +21,12 @@ sed -e "s|__WORKDIR__|$REPO_DIR|" \
 sed -e "s|__USER__|$RUN_USER|" -e "s|__WORKDIR__|$REPO_DIR|g" -e "s|__HOME__|$RUN_HOME|g" \
     "$SCRIPT_DIR/dynastasie-second-brain.service" > /etc/systemd/system/dynastasie-second-brain.service
 cp "$SCRIPT_DIR/dynastasie-second-brain.timer" /etc/systemd/system/
+for unit in dynastasie-coach.service dynastasie-coach-plan.service dynastasie-coach-matin.service; do
+    sed -e "s|__USER__|$RUN_USER|" -e "s|__WORKDIR__|$REPO_DIR|g" -e "s|__HOME__|$RUN_HOME|g" \
+        "$SCRIPT_DIR/$unit" > "/etc/systemd/system/$unit"
+done
+sed -e "s|__WORKDIR__|$REPO_DIR|" "$SCRIPT_DIR/dynastasie-coach.path" > /etc/systemd/system/dynastasie-coach.path
+cp "$SCRIPT_DIR/dynastasie-coach-plan.timer" "$SCRIPT_DIR/dynastasie-coach-matin.timer" /etc/systemd/system/
 cp "$SCRIPT_DIR/dynastasie-sync.timer"   /etc/systemd/system/
 cp "$SCRIPT_DIR/dynastasie-backup.timer" /etc/systemd/system/
 
@@ -29,6 +35,10 @@ systemctl daemon-reload
 
 echo "[3/5] Activation + démarrage des timers et du watcher Logos…"
 systemctl enable --now dynastasie-sync.timer dynastasie-backup.timer dynastasie-second-brain.timer dynastasie-logos.path
+# Coach : seulement si config/coach.yaml existe (sans lui, les commandes échouent proprement)
+if [ -f "$REPO_DIR/config/coach.yaml" ]; then
+    systemctl enable --now dynastasie-coach.path dynastasie-coach-plan.timer dynastasie-coach-matin.timer
+fi
 
 echo "[4/5] État :"
 systemctl status dynastasie-sync.timer dynastasie-backup.timer dynastasie-second-brain.timer dynastasie-logos.path --no-pager

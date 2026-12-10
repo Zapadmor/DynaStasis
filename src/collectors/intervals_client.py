@@ -229,6 +229,36 @@ class IntervalsClient:
             raise IntervalsAPIError(f"HTTP {response.status_code} on {path}: {payload}") from exc
         return response.json() if response.content else {}
 
+    def _envoyer(self, methode: str, path: str, data, params: dict | None = None) -> dict | list:
+        try:
+            response = requests.request(
+                methode,
+                f"{INTERVALS_API_BASE}{path}",
+                auth=self._auth,
+                json=data,
+                params=params,
+                timeout=self.timeout,
+            )
+        except (requests.ConnectionError, requests.Timeout) as exc:
+            raise IntervalsAPIError(f"Intervals.icu injoignable : {exc}") from exc
+        if not response.ok:
+            raise IntervalsAPIError(f"HTTP {response.status_code} on {path}: {response.text[:300]}")
+        return response.json() if response.content else {}
+
+    def get_events(self, oldest: str, newest: str) -> list[dict]:
+        """Calendrier (séances prévues, notes) entre deux dates incluses, AAAA-MM-JJ."""
+        return self._get(f"/athlete/{self.athlete_id}/events", {"oldest": oldest, "newest": newest})
+
+    def upsert_events(self, events: list[dict]) -> list[dict]:
+        """Crée ou met à jour (même `external_id`) des événements du calendrier."""
+        return self._envoyer(
+            "POST", f"/athlete/{self.athlete_id}/events/bulk", events, {"upsert": "true"}
+        )
+
+    def delete_events(self, refs: list[dict]) -> dict | list:
+        """Supprime des événements par `id` ou `external_id` ; les absents sont ignorés."""
+        return self._envoyer("PUT", f"/athlete/{self.athlete_id}/events/bulk-delete", refs)
+
     def trigger_sync(self) -> dict:
         """Déclenche une synchronisation Intervals.icu depuis les sources connectées.
 

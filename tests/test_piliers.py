@@ -74,6 +74,7 @@ def test_commandes_cli_declarees_par_les_piliers():
         "strava-auth",
         "training-counter",
         "charge",
+        "coach",
     }
 
 

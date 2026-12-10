@@ -1,0 +1,219 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["seances", "tests_a_planifier", "alertes", "justification"],
+  "properties": {
+    "seances": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "date",
+          "debut",
+          "fin",
+          "sport",
+          "role",
+          "titre",
+          "description",
+          "rpe_prevu",
+          "duree_min"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "unique dans le plan, ex. 2027-01-05-course-cle"
+          },
+          "date": {
+            "type": "string",
+            "description": "AAAA-MM-JJ"
+          },
+          "debut": {
+            "type": "string",
+            "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+          },
+          "fin": {
+            "type": "string",
+            "pattern": "^[0-2][0-9]:[0-5][0-9]$"
+          },
+          "sport": {
+            "type": "string",
+            "enum": [
+              "course",
+              "velo",
+              "natation",
+              "brick",
+              "force",
+              "calisthenie",
+              "bras_de_fer",
+              "work_capacity",
+              "mobilite",
+              "repos"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "enum": ["cle", "soutien", "recuperation", "test", "repos"]
+          },
+          "objectif_id": {
+            "type": "string"
+          },
+          "titre": {
+            "type": "string",
+            "maxLength": 90
+          },
+          "description": {
+            "type": "string",
+            "minLength": 80,
+            "description": "but, échauffement, corps de séance chiffré, retour au calme, lieu ou matériel"
+          },
+          "jambes_lourdes": {
+            "type": "boolean"
+          },
+          "duree_min": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "égale à fin - debut ; 0 pour un repos"
+          },
+          "duree_z1_z2_min": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "endurance : minutes faciles, échauffement et récupérations compris"
+          },
+          "distance_km": {
+            "type": "number"
+          },
+          "cibles": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "pct_vma": {
+                "type": "string"
+              },
+              "s_par_tour": {
+                "type": "string"
+              },
+              "min_par_km": {
+                "type": "string"
+              },
+              "pct_ftp": {
+                "type": "string"
+              },
+              "s_par_100m": {
+                "type": "string"
+              },
+              "pct_1rm": {
+                "type": "string"
+              },
+              "pct_max_reps": {
+                "type": "string"
+              },
+              "pct_max3s": {
+                "type": "string"
+              },
+              "zone_fc": {
+                "type": "string"
+              }
+            }
+          },
+          "rpe_prevu": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "stop_rule": {
+            "type": "string"
+          },
+          "fallback": {
+            "type": "string"
+          },
+          "seance_repere": {
+            "type": "boolean"
+          },
+          "etapes": {
+            "type": "array",
+            "description": "course, vélo, natation : étapes envoyées à la montre ; leur durée totale égale duree_min",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["pas"],
+              "properties": {
+                "repetitions": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 50
+                },
+                "pas": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["cible"],
+                    "properties": {
+                      "libelle": {
+                        "type": "string",
+                        "maxLength": 30
+                      },
+                      "duree_s": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "distance_m": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "cible": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["type"],
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "allure",
+                              "pct_allure_seuil",
+                              "zone_allure",
+                              "zone_fc",
+                              "pct_fc_seuil",
+                              "pct_ftp",
+                              "libre"
+                            ],
+                            "description": "allure : secondes par km (course) ou par 100 m (natation) ; zones : numéros 1 à 5 ; pourcentages : nombres"
+                          },
+                          "bas": {
+                            "type": "number",
+                            "description": "allure : la plus rapide (plus petit nombre de secondes)"
+                          },
+                          "haut": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "tests_a_planifier": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "alertes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "justification": {
+      "type": "string",
+      "maxLength": 800
+    }
+  }
+}

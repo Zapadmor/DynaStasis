@@ -95,7 +95,7 @@ def test_streams_en_dict():
 
 
 def test_calculer_endurance_stocke_et_ne_recalcule_pas(conn):
-    client = FakeClient([_act("a1", "2026-11-02"), _act("a2", "2026-11-03", hr=False)])
+    client = FakeClient([_act("a1", "2026-11-02"), _act("a2", "2026-11-03", "Swim", hr=False)])
     b = svc.calculer_endurance(client)
     assert (b.calculees, b.sans_fc, b.erreurs) == (1, 1, [])
     rows = {r["activity_id"]: dict(r) for r in conn.execute("SELECT * FROM charge_locale")}

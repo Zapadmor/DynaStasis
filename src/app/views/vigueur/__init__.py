@@ -10,6 +10,7 @@ from src.app.views.vigueur.charge import (
     _render_charge_locale,
     _render_macro_cycle,
 )
+from src.app.views.vigueur.coach import render_coach
 from src.app.views.vigueur.workouts import _tab_log_workouts
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -20,7 +21,10 @@ from src.app.views.vigueur.workouts import _tab_log_workouts
 def render() -> None:
     st.header("Vigueur")
 
-    tab_charge, tab_workouts = st.tabs(["Charge & Récupération", "Log Workouts"])
+    tab_charge, tab_workouts, tab_coach = st.tabs(
+        ["Charge & Récupération", "Log Workouts", "Coach"],
+        default=st.session_state.pop("vigueur_onglet", None),  # lien « À valider » du feuillet
+    )
 
     with tab_charge:
         _render_charge_chart(_load_data())
@@ -29,3 +33,6 @@ def render() -> None:
 
     with tab_workouts:
         _tab_log_workouts()
+
+    with tab_coach:
+        render_coach()
