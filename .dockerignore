@@ -24,6 +24,7 @@ db/*.db-*
 db/*.bak*
 docs/
 config/user.toml
+config/coach.yaml
 archives/
 *.log
 

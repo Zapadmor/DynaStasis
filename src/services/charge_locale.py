@@ -17,7 +17,14 @@ from dataclasses import dataclass, field, replace
 import pandas as pd
 
 from src.core.charge import stockage
-from src.core.charge.endurance import HrssParams, charge_locale, pmc_intervals
+from src.core.charge.correction import TYPES_COURSE, VITESSE_REFERENCE_MS
+from src.core.charge.endurance import (
+    HrssParams,
+    charge_locale,
+    couverture_fc,
+    pace_tss,
+    pmc_intervals,
+)
 from src.core.charge.force import force_load_detail
 from src.core.charge.readiness import readiness
 from src.core.tz import today_local
@@ -69,7 +76,8 @@ def calculer_endurance(
     """Calcule la charge locale des activités pas encore calculées (version courante de l'algo).
 
     `activites` : liste brute de l'API Intervals (sinon récupérée sur `lookback_days`). Une activité
-    sans FC exploitable est enregistrée en méthode « aucune » pour ne pas être redemandée. Une erreur
+    sans FC exploitable est enregistrée en méthode « aucune » pour ne pas être redemandée. Les flux d'une
+    course sont lus même sans FC : l'allure sert à la charge corrigée (`core/charge/correction.py`). Une erreur
     sur une activité est notée et n'interrompt pas les autres."""
     if client is None:
         from src.collectors.intervals_client import IntervalsClient
@@ -93,13 +101,23 @@ def calculer_endurance(
     for act in a_faire:
         aid, date = str(act["id"]), act["start_date_local"][:10]
         params = hr_params(act)
+        course = act.get("type") in TYPES_COURSE
+        couverture, allure = 0.0, None
         try:
-            if params is None or not act.get("has_heartrate") or act.get("icu_ignore_hr"):
+            fc_ok = params is not None and act.get("has_heartrate") and not act.get("icu_ignore_hr")
+            flux = (
+                streams_en_dict(client.get_activity_streams(aid, STREAM_TYPES))
+                if fc_ok or course
+                else {}
+            )
+            if course:
+                allure = pace_tss(flux, VITESSE_REFERENCE_MS)
+            if not fc_ok:
                 resultat = charge_locale({}, None)
                 bilan.sans_fc += 1
             else:
-                flux = client.get_activity_streams(aid, STREAM_TYPES)
-                resultat = charge_locale(streams_en_dict(flux), params)
+                resultat = charge_locale(flux, params)
+                couverture = couverture_fc(flux)
                 if resultat.methode == "aucune":
                     bilan.sans_fc += 1
                 else:
@@ -108,7 +126,9 @@ def calculer_endurance(
             bilan.erreurs.append(f"{aid}: {exc}")
             continue
         with db_session() as conn:
-            stockage.enregistrer_charge_locale(conn, aid, date, resultat, act.get("type"))
+            stockage.enregistrer_charge_locale(
+                conn, aid, date, resultat, act.get("type"), couverture, allure
+            )
     return bilan
 
 

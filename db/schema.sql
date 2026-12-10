@@ -954,6 +954,14 @@ CREATE TABLE IF NOT EXISTS intervals_activities (
     name          TEXT,
     moving_time_s REAL,
     training_load REAL,
+    distance_m    REAL,                        -- colonnes suivantes : migration 020 (coach)
+    elapsed_s     REAL,
+    fc_moyenne    REAL,
+    zones_fc_json TEXT,                        -- secondes par zone de FC (liste JSON)
+    rpe           REAL,
+    fc_repos      REAL,
+    fc_max        REAL,
+    fc_seuil      REAL,
     fetched_at    TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 CREATE INDEX IF NOT EXISTS idx_intervals_activities_date ON intervals_activities(date_entry);

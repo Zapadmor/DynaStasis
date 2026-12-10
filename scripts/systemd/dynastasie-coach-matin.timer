@@ -1,0 +1,9 @@
+[Unit]
+Description=DynaStasie — coach : chaque matin à 7 h 20, après la synchro de 7 h (VFC du jour)
+
+[Timer]
+OnCalendar=*-*-* 07:20:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

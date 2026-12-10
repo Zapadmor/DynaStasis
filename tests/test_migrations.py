@@ -323,3 +323,22 @@ def test_migration_019_ajoute_masque_sans_toucher_aux_exercices(db):
         assert conn.execute("SELECT name, masque FROM exercise_library").fetchall() == [
             ("Squat", 0)
         ]
+
+
+def test_migration_020_coach_garde_les_activites(db):
+    with sqlite3.connect(db) as conn:
+        conn.execute(
+            "INSERT INTO intervals_activities (id, start_local, date_entry, type)"
+            " VALUES ('a', '2026-12-01T08:00:00', '2026-12-01', 'Run')"
+        )
+        conn.execute("PRAGMA user_version = 19")
+    connection.init_db()
+    with sqlite3.connect(db) as conn:
+        assert conn.execute("PRAGMA user_version").fetchone()[0] >= 20
+        assert conn.execute("SELECT type, distance_m FROM intervals_activities").fetchall() == [
+            ("Run", None)
+        ]
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(charge_locale)")}
+        assert {"couverture_fc", "tss_allure_brut"} <= cols
+        for table in ("coach_plans", "coach_seances", "coach_bien_etre", "coach_tests"):
+            conn.execute(f"SELECT * FROM {table}")

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -44,12 +45,16 @@ ON CONFLICT(date_entry) DO UPDATE SET
 
 _UPSERT_ACTIVITY_ROW = """
 INSERT INTO intervals_activities
-    (id, start_local, date_entry, type, name, moving_time_s, training_load, fetched_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'))
+    (id, start_local, date_entry, type, name, moving_time_s, training_load, distance_m, elapsed_s,
+     fc_moyenne, zones_fc_json, rpe, fc_repos, fc_max, fc_seuil, fetched_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'))
 ON CONFLICT(id) DO UPDATE SET
     start_local=excluded.start_local, date_entry=excluded.date_entry, type=excluded.type,
     name=excluded.name, moving_time_s=excluded.moving_time_s,
-    training_load=excluded.training_load, fetched_at=excluded.fetched_at
+    training_load=excluded.training_load, distance_m=excluded.distance_m,
+    elapsed_s=excluded.elapsed_s, fc_moyenne=excluded.fc_moyenne,
+    zones_fc_json=excluded.zones_fc_json, rpe=excluded.rpe, fc_repos=excluded.fc_repos,
+    fc_max=excluded.fc_max, fc_seuil=excluded.fc_seuil, fetched_at=excluded.fetched_at
 """
 
 
@@ -69,6 +74,14 @@ def _activity_rows(activities: list[dict]) -> list[tuple]:
                 act.get("name"),
                 act.get("moving_time"),
                 act.get("icu_training_load"),
+                act.get("distance"),
+                act.get("elapsed_time"),
+                act.get("average_heartrate"),
+                json.dumps(zones) if (zones := act.get("icu_hr_zone_times")) else None,
+                act.get("icu_rpe"),
+                act.get("icu_resting_hr"),
+                act.get("athlete_max_hr"),
+                act.get("lthr"),
             )
         )
     return rows

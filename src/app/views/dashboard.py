@@ -13,7 +13,7 @@ from src.core import user_config
 from src.core.dates import date_longue
 from src.core.tz import today_local
 from src.database.connection import db_session
-from src.services import dessin, second_brain
+from src.services import coach, dessin, second_brain
 
 
 def _palier(ok: bool, label: str, current, target: float, unit: str = "") -> tuple[bool, str]:
@@ -410,6 +410,30 @@ def _lignes_du_jour() -> list[tuple[str, bool]]:
     return lignes
 
 
+def _a_valider() -> None:
+    """Ce qui attend une validation du coach, en tête du feuillet ; disparaît quand tout est traité.
+
+    Chaque ligne ouvre Vigueur → Coach, où l'on relit avant de valider."""
+    if not user_config.pilier_actif("VIGUEUR"):
+        return
+    try:
+        attente = coach.validations_en_attente()
+    except Exception:  # le feuillet doit s'afficher même si le coach est cassé
+        return
+    if not attente:
+        return
+    with st.container(key="a_valider"):
+        st.markdown(
+            f"<p class='a-valider-titre'>À valider ({len(attente)})</p>", unsafe_allow_html=True
+        )
+        for i, v in enumerate(attente):
+            if st.button(v["texte"], key=f"a_valider_{i}", type="tertiary"):
+                pages = st.session_state.get("pages", {})
+                st.session_state["vigueur_onglet"] = "Coach"
+                if "VIGUEUR" in pages:
+                    st.switch_page(pages["VIGUEUR"])
+
+
 # ── Rendu ─────────────────────────────────────────────────────────────────────
 
 
@@ -425,6 +449,7 @@ def _accueil() -> None:
         render_vitruve(scores)
     with col_feuillet, st.container(key="feuillet_jour"):
         st.markdown(f"#### {date_longue(today_local())}")
+        _a_valider()
         corps = "".join(
             f"<li{' class=alerte' if alerte else ''}>{escape(texte)}</li>"
             for texte, alerte in _lignes_du_jour()

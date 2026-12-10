@@ -6,6 +6,10 @@ verrou) : l'API est donc ouverte quelques instants sur une COPIE de la base, san
 La base de second-brain n'est ouverte qu'en lecture, le démon continue de tourner.
 
     python3 scripts/exporter_second_brain.py [--sb-home ~/second-brain] [--sortie data/second_brain.json]
+        [--jours 7]
+
+`connu_jusqu_au` : dernier jour dont les occupations Google sont connues de `sb` (`horizon_days`) ; au-delà,
+un jour vide n'est pas un jour libre (le coach refuse d'y planifier).
 """
 
 from __future__ import annotations
@@ -49,11 +53,26 @@ def copier(source: Path, dest: Path) -> None:
         if config.is_file()
         else None
     )
+    horizon = (
+        re.search(r"^horizon_days\s*=\s*(\d+)", config.read_text(encoding="utf-8"), re.M)
+        if config.is_file()
+        else None
+    )
     (dest / "config.toml").write_text(
         (f'timezone = "{fuseau[1]}"\n' if fuseau else "")
+        + (f"[schedule]\nhorizon_days = {horizon[1]}\n" if horizon else "")
         + '[provider]\nkind = "none"\n[calendar]\nenabled = false\n[sync]\nenabled = false\n',
         encoding="utf-8",
     )
+
+
+def _horizon(home: Path) -> int:
+    """Jours d'occupations lus par `sb calendar sync` (`[schedule] horizon_days`, 14 par défaut ; la
+    lecture s'arrête à J + horizon + 1, le dernier jour est donc partiel et compté inconnu)."""
+    source = home / "config.toml"
+    texte = source.read_text(encoding="utf-8") if source.is_file() else ""
+    trouve = re.search(r"^horizon_days\s*=\s*(\d+)", texte, re.M)
+    return int(trouve[1]) if trouve else 14
 
 
 def _port_libre() -> int:
@@ -62,7 +81,7 @@ def _port_libre() -> int:
         return s.getsockname()[1]
 
 
-def interroger(sb: str, home: Path, aujourd_hui: datetime.date) -> dict:
+def interroger(sb: str, home: Path, aujourd_hui: datetime.date, jours: int = JOURS) -> dict:
     """Tâches classées par `sb`, et agenda des prochains jours, par l'API /v1/."""
     jeton, port = secrets.token_urlsafe(32), _port_libre()
     serveur = subprocess.Popen(
@@ -88,7 +107,7 @@ def interroger(sb: str, home: Path, aujourd_hui: datetime.date) -> dict:
                 if serveur.poll() is not None or essai == 49:
                     raise RuntimeError("`sb serve` ne démarre pas") from None
                 time.sleep(0.1)
-        jours = [aujourd_hui + datetime.timedelta(days=i) for i in range(JOURS)]
+        jours = [aujourd_hui + datetime.timedelta(days=i) for i in range(jours)]
         return {
             "taches": [{k: t.get(k) for k in _TACHE} for t in lire("tasks?limit=200")["tasks"]],
             "agenda": [
@@ -120,13 +139,15 @@ def main(argv: list[str] | None = None) -> int:
     )
     p.add_argument("--sb", default=shutil.which("sb") or str(Path.home() / ".local/bin/sb"))
     p.add_argument("--sortie", type=Path, default=RACINE / "data" / "second_brain.json")
+    p.add_argument("--jours", type=int, default=JOURS, help="jours d'agenda exportés")
     a = p.parse_args(argv)
     maintenant = datetime.datetime.now().astimezone()
     try:
         with tempfile.TemporaryDirectory(prefix="sb-lecture-") as tmp:
             copie = Path(tmp) / "home"
             copier(a.sb_home.expanduser().resolve(), copie)
-            contenu = interroger(a.sb, copie, maintenant.date())
+            horizon = _horizon(copie)
+            contenu = interroger(a.sb, copie, maintenant.date(), a.jours)
     except (OSError, sqlite3.Error, RuntimeError, ValueError, KeyError) as exc:
         print(f"Export second-brain impossible : {exc}", file=sys.stderr)
         return 1
@@ -135,7 +156,14 @@ def main(argv: list[str] | None = None) -> int:
     provisoire.touch(mode=0o600)
     provisoire.write_text(
         json.dumps(
-            {"exporte_le": maintenant.isoformat(timespec="seconds"), **contenu}, ensure_ascii=False
+            {
+                "exporte_le": maintenant.isoformat(timespec="seconds"),
+                "connu_jusqu_au": (
+                    maintenant.date() + datetime.timedelta(days=horizon)
+                ).isoformat(),
+                **contenu,
+            },
+            ensure_ascii=False,
         ),
         encoding="utf-8",
     )

@@ -112,6 +112,11 @@ La catégorie d'un document est son premier sous-dossier (ou `--categorie`), son
 
 `python main.py seed-demo` donne un exemple complet de chaque clé (voir `src/core/demo.py`).
 
+## coach.yaml
+
+Règles du coach d'entraînement, facultatif : modèle `config/coach.yaml.example`, fichier personnel
+`config/coach.yaml` (ignoré par git, chemin modifiable par `DYNASTASIS_COACH`). Voir [coach.md](coach.md).
+
 ## Cadran de bureau (Linux)
 
 Le dessin dans une petite fenêtre ronde, toujours au premier plan. Il faut l'API (port 8000), `DYNASTASIS_API_TOKEN` dans `secrets.env`, et GTK 3 avec WebKit2GTK 4.1 (Ubuntu : `python3-gi`, `gir1.2-webkit2-4.1`).

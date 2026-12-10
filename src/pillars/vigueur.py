@@ -43,6 +43,12 @@ def _charge(argv: list[str]) -> int:
     return main(argv)
 
 
+def _coach(argv: list[str]) -> int:
+    from src.services.coach import main  # noqa: PLC0415
+
+    return main(argv)
+
+
 def _intervals_ok() -> bool:
     from src.config import get_secret  # noqa: PLC0415
 
@@ -97,6 +103,11 @@ PILIER = Pilier(
             "charge",
             "Stress physiologique calculé localement, en parallèle d'Intervals (--help)",
             _charge,
+        ),
+        Command(
+            "coach",
+            "Coach d'entraînement : etat | plan [--decharge] | appliquer | matin (sur l'hôte)",
+            _coach,
         ),
     ),
     sources=_sources,

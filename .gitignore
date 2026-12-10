@@ -28,3 +28,6 @@ db/*.db-*
 # Archive locale des .fit (contiennent le GPS) : jamais dans le dépôt
 ARCHIVE_FIT/
 *.fit
+
+# Règles personnelles du coach (modèle : config/coach.yaml.example)
+config/coach.yaml

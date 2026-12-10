@@ -1,0 +1,142 @@
+# Règles du coach d'entraînement (docs/coach.md). Copier en config/coach.yaml (ignoré par git) et adapter.
+# Le fichier entier, sauf `athlete.nom`, `jours_marques` et `generation`, est transmis au modèle :
+# n'y mettez ni nom, ni employeur, ni lieu. Vérifié par le code : src/core/coach/validator.py.
+
+ecriture: proposition        # proposition : rien n'est écrit dans l'agenda sans « Appliquer » ; auto : écrit seul
+montre: null                 # intervals : séances aussi créées dans Intervals.icu, qui les envoie à la montre
+
+generation:
+  modele: claude-opus-5-5
+  effort: high
+  corrections_max: 2
+  claude_config_dir: null    # dossier de compte de la CLI `claude` (CLAUDE_CONFIG_DIR), null : celui par défaut
+  timeout_s: 900
+
+athlete:
+  materiel: [piste, salle, piscine, route]   # + velo_route, home_trainer, capteur_puissance, eau_libre
+  lombaires_sensibles: false     # true : soulevé de terre conventionnel encadré par la douleur saisie
+  horaires:
+    plus_tot: "06:00"
+    plus_tard_fin: "21:30"
+    marge_trajet_min: 30
+
+# Mots repérés (mot entier, sans accents) dans les titres de l'agenda et des tâches de second-brain.
+# Gardés sur la machine : seules les marques (« examen »…) sont transmises.
+jours_marques:
+  examen: [examen, final, partiel, median]
+  entreprise: []
+  deplacement: [deplacement, train, avion]
+
+objectifs:                   # un seul A à la fois : le plus proche dans le temps
+  - id: course_10k
+    priorite: A
+    date: 2030-01-20
+    type: course_10k
+    cible: "à définir"
+  - id: ironman
+    priorite: A
+    date: null               # à renseigner : sans date, les phases ne sont pas construites
+    type: ironman
+    cible: "finisher"
+  - id: force_calisthenie
+    priorite: C
+    type: entretien
+    cible: "1RM maintenus"
+
+contraintes_connues: []      # [{id, debut: AAAA-MM-JJ, fin: AAAA-MM-JJ, regle}] : pas de séance clé pendant
+
+# Facultatif : où vous êtes par période, et les heures d'ouverture des piscines de chaque lieu.
+# Jamais transmis au modèle : il ne reçoit que les plages d'ouverture du jour. Heures sur 2 chiffres.
+lieux: []                    # [{du: AAAA-MM-JJ, au: AAAA-MM-JJ, lieu: ville_a}]
+piscines: []
+# - lieu: ville_a
+#   valable: {du: 2029-09-01, au: 2030-06-30}         # facultatif
+#   horaires: {lun: ["12:00-14:00", "18:00-20:00"], mar: […], …, dim: ["09:00-12:00"]}
+#   periodes: [{du: 2030-02-01, au: 2030-02-14, horaires: {…}}]   # vacances : remplacent `horaires`
+#   fermetures: [{du: 2029-12-24, au: 2030-01-01}]
+#   feries_fermes: true
+#   ouvert_les: [2029-11-11]  # fériés où elle ouvre quand même
+
+# Heures de préférence : transmises au modèle ; le validateur prévient sans refuser.
+preferences_horaires:
+  grosses_seances: ["15:00", "17:00"]   # début conseillé des séances clés et de la force lourde
+  legeres: "06:30 ou le soir"           # footings, récupération, technique
+  tests: "au cas par cas"
+
+mesocycle:
+  ancre: 2029-12-24          # un lundi de S1
+
+phases:
+  course_10k:
+    recuperation_apres_jours: 7
+    affutage_jours: 10
+    specifique_semaines: 6
+  ironman:
+    recuperation_apres_jours: 28
+    affutage_jours: 18
+    specifique_semaines: 12
+    construction_semaines: 12
+    base_semaines_min: 8
+  saisons_par_defaut:
+    hiver: force_dominante
+    printemps: vo2max
+    ete: endurance_longue
+    automne: specifique_course
+
+charge:
+  acwr_max: 1.30
+  facteurs_mesocycle: {S1: 1.00, S2: 1.10, S3: 1.20, S4: 0.60}
+  pic_seance_max: 1.10
+  progression_volume_course_max: 0.10
+  sortie_longue_max_pct_km_semaine: 0.30
+  fc_facile: 0.80            # FC représentative d'une minute en Z1-Z2, en part de la FC seuil
+  fc_intense: 0.95           # idem au-dessus de Z2, récupérations comprises
+
+intensite:
+  pct_temps_z1_z2_min: 0.80
+  max_seances_cles_semaine: 3
+  max_seances_cles_course_semaine: 2
+  ecart_min_h_entre_seances_cles: 48
+  biquotidien_autorise_semaines: [S3]
+  max_seances_par_jour: 2
+
+enchainements:
+  jambes_lourdes_avant_seance_cle_h: 48
+  pas_de_jambes_lourdes_avant_course_jours: {course_10k: 10, ironman: 14}
+  souleve_terre_conventionnel:
+    interdit_si_douleur_lombaire_sup_ou_egal: 2
+
+planchers_volume:            # S1-S3 ; un plancher hors d'atteinte devient une alerte
+  phase_force_dominante: {course_km_min: 30, force_lourde_seances: 3}
+  phase_ironman_base: {course_km_min: 30, velo_h_min: 4, natation_km_min: 6, force_lourde_seances: 2}
+  phase_ironman_construction: {course_km_min: 35, velo_h_min: 6, natation_km_min: 8, force_lourde_seances: 1}
+  phase_ironman_specifique: {course_km_min: 40, velo_h_min: 8, natation_km_min: 9, force_lourde_seances: 1}
+  toutes_phases:
+    force_lourde_seances_min: 1
+
+progression:
+  allure_max_s_par_tour_par_mesocycle: 1
+  force_max_pct_1rm: 90
+  force_rir_min: 1
+  calisthenie_max_pct_max_reps: 70
+
+forme:
+  douleur_lombaire_orange: 2
+  douleur_lombaire_rouge: 4
+  rpe_ecart_orange: 2
+  seances_cles_ratees_consecutives_rouge: 2
+
+regles_arret_seance:
+  course_allure: "2 tours consécutifs à +2 s de la cible"
+  course_derive_fc: "+8 bpm à allure égale entre la 1re et la dernière fraction"
+  douleur: "≥ 4/10 pendant la séance"
+
+tests:
+  validite_jours: 42
+  noms: [vma_kmh, vitesse_critique_kmh, fc_max, ftp_w, css_s_100m, squat_1rm_kg, traction_max_reps]
+  # maxima à mesurer en S1 de chaque mésocycle (le validateur refuse une S1 sans séance de test de force)
+  # debut_mesocycle: [squat_1rm_kg, traction_max_reps]
+  seances_reperes:
+    course: "3 x 3000 m, R = 2'30, à l'allure 10 km en cours"
+    velo: "2 x 20 min à 88-92 % FTP"
+    natation: "10 x 200 m, R = 20 s, à allure CSS + 3 s/100 m"

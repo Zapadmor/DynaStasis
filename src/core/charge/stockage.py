@@ -17,12 +17,17 @@ def enregistrer_charge_locale(
     date_entry: str,
     charge: ChargeLocale,
     type_activite: str | None = None,
+    couverture_fc: float = 0.0,
+    tss_allure_brut: float | None = None,
 ) -> None:
-    """Insère ou remplace la charge locale d'une activité (`type_activite` : type Intervals)."""
+    """Insère ou remplace la charge locale d'une activité (`type_activite` : type Intervals).
+
+    `couverture_fc` et `tss_allure_brut` servent à la charge corrigée (`correction.py`)."""
     conn.execute(
         "INSERT OR REPLACE INTO charge_locale"
-        " (activity_id, date_entry, charge, methode, confiance, estime, version_algo, type)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        " (activity_id, date_entry, charge, methode, confiance, estime, version_algo, type,"
+        " couverture_fc, tss_allure_brut)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             activity_id,
             date_entry,
@@ -32,6 +37,8 @@ def enregistrer_charge_locale(
             int(charge.estime),
             VERSION_ALGO,
             type_activite,
+            couverture_fc,
+            tss_allure_brut,
         ),
     )
 
@@ -62,7 +69,8 @@ def charge_locale_par_jour_ctl(conn: sqlite3.Connection) -> dict[str, float]:
 def activites_calculees(conn: sqlite3.Connection) -> set[str]:
     """Identifiants d'activités déjà calculés avec la version courante de l'algorithme."""
     rows = conn.execute(
-        "SELECT activity_id FROM charge_locale WHERE version_algo = ?", (VERSION_ALGO,)
+        "SELECT activity_id FROM charge_locale WHERE version_algo = ? AND couverture_fc IS NOT NULL",
+        (VERSION_ALGO,),
     )
     return {r[0] for r in rows}
 

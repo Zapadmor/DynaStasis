@@ -60,3 +60,9 @@ def demo_db(tmp_path, monkeypatch, _demo_modele):
     shutil.copy(_demo_modele, path)
     monkeypatch.setattr(connection, "DB_PATH", path)
     return path
+
+
+@pytest.fixture(autouse=True)
+def _sans_coach_personnel(monkeypatch, tmp_path):
+    """Les tests ne lisent jamais config/coach.yaml (règles personnelles, absent en CI)."""
+    monkeypatch.setenv("DYNASTASIS_COACH", str(tmp_path / "coach-absent.yaml"))

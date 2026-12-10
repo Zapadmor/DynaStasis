@@ -83,10 +83,10 @@ def _vigueur_app():
     vigueur.render()
 
 
-def test_vigueur_deux_onglets_seulement(demo_db):
+def test_vigueur_trois_onglets(demo_db):
     at = AppTest.from_function(_vigueur_app, default_timeout=60).run()
     assert not at.exception
-    assert [t.label for t in at.tabs] == ["Charge & Récupération", "Log Workouts"]
+    assert [t.label for t in at.tabs] == ["Charge & Récupération", "Log Workouts", "Coach"]
 
 
 def test_vigueur_jalons_du_macro_cycle_sont_cochables(demo_db):
