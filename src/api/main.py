@@ -69,6 +69,14 @@ logging.getLogger("uvicorn.access").addFilter(
 api_deps = [Depends(require_token)]
 
 
+@app.middleware("http")
+async def revalider(request, call_next):
+    """Sans consigne, le navigateur rejoue un ancien script pendant des heures après une mise à jour."""
+    reponse = await call_next(request)
+    reponse.headers["Cache-Control"] = "no-cache"
+    return reponse
+
+
 @app.get("/api/health")
 def health() -> dict:
     return {"ok": True}

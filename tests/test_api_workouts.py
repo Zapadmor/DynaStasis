@@ -52,6 +52,11 @@ def test_apparence_suit_l_application_sans_jeton(client):
     assert client.get("/api/apparence").json() == {"habillage": "ops", "variante": "sombre"}
 
 
+def test_page_et_script_toujours_revalides(client):
+    for chemin in ("/", "/app.js"):
+        assert client.get(chemin).headers["cache-control"] == "no-cache"
+
+
 def test_insertion_complete(client, conn):
     conn.execute(
         "INSERT INTO exercise_library (name, load_formula) VALUES ('Pull Up', 'bw_plus_weight')"
