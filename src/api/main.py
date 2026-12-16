@@ -74,6 +74,12 @@ def health() -> dict:
     return {"ok": True}
 
 
+@app.get("/api/apparence")
+def apparence() -> dict[str, str]:
+    """Habillage et variante de l'application, sans jeton : la page s'habille avant tout réglage."""
+    return dessin.apparence()
+
+
 @app.post("/api/workouts", response_model=WorkoutOut, dependencies=api_deps)
 def post_workout(workout: WorkoutIn) -> WorkoutOut:
     payload = workout.model_dump()

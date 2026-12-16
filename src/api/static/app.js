@@ -1,5 +1,5 @@
 "use strict";
-const K = { draft: "seance.draft.v2", pending: "seance.pending.v1", cfg: "seance.cfg.v1", cat: "seance.catalog.v1" };
+const K = { draft: "seance.draft.v2", pending: "seance.pending.v1", cfg: "seance.cfg.v1", cat: "seance.catalog.v1", habit: "seance.habillage.v1" };
 const TYPES = ["N", "W", "D", "F"];
 const MIN_MS = 60000; // un EMOM dure toujours une minute par série
 
@@ -62,6 +62,28 @@ function touch(end = true) {
   if (!draft.worked_from) draft.worked_from = t;
   if (end) draft.worked_to = t;
 }
+
+// ───────── Habillage ─────────
+// Celui affiché en dernier par l'application ; mémorisé pour le rechargement hors ligne.
+function habiller({ habillage, variante } = {}) {
+  const c = document.documentElement.classList;
+  c.toggle("ops", habillage === "ops");
+  c.toggle("sombre", variante === "sombre");
+  c.toggle("clair", variante === "clair");
+  const fond = getComputedStyle(document.body).backgroundColor;
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { if (variante) m.content = fond; });
+}
+async function lireApparence() {
+  try {
+    const r = await api("/api/apparence");
+    if (!r.ok) return;
+    const a = await r.json();
+    save(K.habit, a);
+    habiller(a);
+  } catch { /* hors ligne : habillage mémorisé */ }
+}
+habiller(load(K.habit, {}));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) lireApparence(); });
 
 // ───────── Catalogue ─────────
 const libOf = (name) => catalog.exercises.find((e) => norm(e.name) === norm(name));
@@ -791,5 +813,6 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 render();
+lireApparence();
 flush();
 refreshCatalog();

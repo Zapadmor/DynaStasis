@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.api.main import app
+from src.services import dessin
 
 H = {"Authorization": "Bearer secret"}
 
@@ -43,6 +44,12 @@ def _payload(**kw):
     }
     p.update(kw)
     return p
+
+
+def test_apparence_suit_l_application_sans_jeton(client):
+    assert client.get("/api/apparence").json() == {"habillage": "manuscrit", "variante": "clair"}
+    dessin.partager_apparence("ops", "sombre")
+    assert client.get("/api/apparence").json() == {"habillage": "ops", "variante": "sombre"}
 
 
 def test_insertion_complete(client, conn):

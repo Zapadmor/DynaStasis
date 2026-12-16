@@ -14,20 +14,29 @@
 @font-face{font-family:Fell;src:url(habillage/fonts/IMFellEnglish-Regular.woff2)}
 /* Dans IM Fell, le 1 se lit comme un I : chiffres pris dans EB Garamond */
 @font-face{font-family:Fell;src:url(habillage/fonts/EBGaramond-500.woff2);unicode-range:U+30-39}
-/* Habillage « Manuscrit », mêmes teintes que l'interface Streamlit */
-:root{color-scheme:light dark;--bg:light-dark(#f1e6cc,#14110d);--panel:transparent;--field:transparent;--line:light-dark(#85694a,#8f7e66);--fg:light-dark(#3a1f0d,#efe6d3);--mut:light-dark(#644529,#bfb097);--ok:light-dark(#2c5f52,#8fbfae);--amber:light-dark(#7d4a08,#dba866);--bad:light-dark(#9c2f1b,#e8927a)}
-body::after{content:"";position:fixed;inset:0;z-index:99;pointer-events:none;mix-blend-mode:multiply;background:url(habillage/oeuvres/papier.jpg) 0 0/512px}
+@font-face{font-family:Satoshi;src:url(habillage/fonts/Satoshi-Variable.woff2);font-weight:300 900}
+/* Habillages « Manuscrit » (par défaut) et « Ops », mêmes teintes que l'interface Streamlit */
+:root{color-scheme:light dark;--bg:light-dark(#f1e6cc,#14110d);--panel:transparent;--field:transparent;--line:light-dark(#85694a,#8f7e66);--fg:light-dark(#3a1f0d,#efe6d3);--mut:light-dark(#644529,#bfb097);--ok:light-dark(#2c5f52,#8fbfae);--amber:light-dark(#7d4a08,#dba866);--bad:light-dark(#9c2f1b,#e8927a);--press:light-dark(#e8dbbb,#211c15);--texte:Fell,Georgia,serif;--titre:Plume,cursive}
+/* La variante suit l'application ; sans réponse du serveur, celle du système */
+:root.clair{color-scheme:light}:root.sombre{color-scheme:dark}
+:root.ops{--bg:light-dark(#f7f3ea,#0b0b0c);--panel:light-dark(#ffffff,#151516);--field:light-dark(#ffffff,#151516);--line:light-dark(#d5cbb7,#38383b);--fg:light-dark(#1a1815,#f5f2ea);--mut:light-dark(#5f5a50,#a8a49a);--ok:light-dark(#82641f,#c6a664);--amber:light-dark(#755816,#d0b277);--press:light-dark(#efe8d8,#232325);--bord:light-dark(#857e70,#7a766d);--sur-or:light-dark(#ffffff,#17120a);--texte:Satoshi,system-ui,sans-serif;--titre:Satoshi,system-ui,sans-serif}
+:where(:root:not(.ops)) body::after{content:"";position:fixed;inset:0;z-index:99;pointer-events:none;mix-blend-mode:multiply;background:url(habillage/oeuvres/papier.jpg) 0 0/512px}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.35 Fell,Georgia,serif;font-synthesis:none;padding:10px 10px 210px}
-h1{font:400 2.4rem/1 Plume,cursive;margin:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.35 var(--texte);font-synthesis:none;padding:10px 10px 210px}
+h1{font:400 2.4rem/1 var(--titre);margin:0}
 header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
 input,select,button{font:inherit;color:inherit;border-radius:0}
 input,select{background:var(--field);border:0;border-bottom:1px solid var(--line);padding:9px;width:100%;min-height:44px}
 input:focus,select:focus,button:focus-visible{outline:2px solid var(--amber)}
 select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);background-position:calc(100% - 18px) 55%,calc(100% - 13px) 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px}
 button{background:transparent;border:1px solid var(--line);min-height:44px;padding:0 12px;font-size:.9rem}
-button:active{background:light-dark(#e8dbbb,#211c15)}
+button:active{background:var(--press)}
+/* Ops : commandes cernées et arrondies ; :where() laisse la main aux boutons sans cadre (.t, .prev, .x) */
+:where(.ops) body{font-size:16px}
+:where(.ops) h1{font-size:1.9rem;font-weight:600;letter-spacing:-.015em}
+:where(.ops) input,:where(.ops) select{background-color:var(--field);border:1px solid var(--bord);border-radius:10px}
+:where(.ops) button{background:var(--panel);border-radius:10px}
 button:disabled{opacity:.45}
 .panel{background:var(--panel);border:1px solid var(--line);padding:8px;margin:8px 0}
 .lbl{color:var(--mut);font-size:.9rem}
@@ -41,7 +50,11 @@ details.panel[open]>summary{color:var(--fg);margin-bottom:6px}
 .tempo{width:5.5em;text-align:center}
 .card.emom{border-color:var(--amber)}
 .ctitle{display:flex;justify-content:space-between;align-items:center;gap:6px}
-.ctitle strong{font:400 1.6rem/1.1 Plume,cursive}
+.ctitle strong{font:400 1.6rem/1.1 var(--titre)}
+:where(.ops) .panel,:where(.ops) .card,:where(.ops) .erow,:where(.ops) .mbox{border-radius:14px}
+:where(.ops) .ctitle strong{font-size:1.15rem;font-weight:600}
+:where(.ops) .sumline{border-radius:10px}
+.ops .ehead{background:var(--panel);border-radius:14px 14px 0 0}
 .row{display:grid;grid-template-columns:34px 1fr 1fr 1fr 1fr 46px;gap:5px;align-items:center;margin:5px 0}
 .row.side{grid-template-columns:30px 30px 1.1fr 1fr 1fr .9fr 42px}
 .t.on{color:var(--ok)}
@@ -64,7 +77,7 @@ details.panel[open]>summary{color:var(--fg);margin-bottom:6px}
 .ehead.urgent .etime{color:var(--bad)}
 .gbar{height:3px;background:var(--line);margin:6px 0}.gfill{height:100%;width:0;background:var(--amber)}
 .erow{border:1px solid var(--line);margin:6px 0;padding:6px;background:var(--field)}
-.erow.cur{border-color:var(--amber);background:light-dark(#e8dbbb,#211c15)}
+.erow.cur{border-color:var(--amber);background:var(--press)}
 .etop{display:flex;gap:8px;align-items:baseline}
 .etop .mn{color:var(--amber);min-width:30px}
 .etop .nm{flex:1;font-size:.82rem}
@@ -85,7 +98,7 @@ details.panel[open]>summary{color:var(--fg);margin-bottom:6px}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
 #modal[hidden]{display:none}
 .mbox{background:var(--bg);border:1px solid var(--ok);padding:18px;width:100%;max-width:360px}
-.mtitle{font:2rem/1 Plume,cursive;color:var(--ok);margin-top:10px}
+.mtitle{font:2rem/1 var(--titre);color:var(--ok);margin-top:10px}
 .mvol{font-size:1.15rem;font-variant-numeric:tabular-nums;margin-bottom:4px}
 /* messages */
 .msg{padding:8px 10px;margin:8px 0;border-left:3px solid;background:var(--panel)}
@@ -97,6 +110,7 @@ details.panel[open]>summary{color:var(--fg);margin-bottom:6px}
 .stepbtns{display:flex;gap:5px}.stepbtns button{flex:1;min-height:50px;font-size:.95rem}
 .stepbtns button.on{background:var(--ok);border-color:var(--ok);color:var(--bg)}
 .big{position:fixed;left:0;right:0;bottom:0;min-height:calc(58px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--fg);border:0;border-top:1px solid var(--bg);color:var(--bg);font-size:.95rem;border-radius:0;z-index:7}
+.ops .big{background:var(--ok);color:var(--sur-or);border-top-color:var(--line);font-weight:600}
 </style>
 </head>
 <body>
