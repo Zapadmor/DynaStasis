@@ -29,7 +29,7 @@ h11==0.16.0
     #   httpcore
 httpcore==1.0.9
     # via httpx
-httpx==0.28.1
+httpx==0.29.0
     # via -r requirements-dev.in
 identify==2.6.20
     # via pre-commit
@@ -75,11 +75,11 @@ pytest-cov==7.1.0
     # via -r requirements-dev.in
 python-discovery==1.6.1
     # via virtualenv
-pyyaml==6.0.4
+pyyaml==6.0.5
     # via
     #   -c requirements.txt
     #   pre-commit
-ruff==0.17.6
+ruff==0.17.7
     # via -r requirements-dev.in
 typing-extensions==4.16.0
     # via
